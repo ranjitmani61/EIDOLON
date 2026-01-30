@@ -1,0 +1,216 @@
+# EIDOLON Prometheus Configuration
+# Production monitoring for distributed cognitive computing platform
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'eidolon-production'
+    environment: 'production'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules
+rule_files:
+  - 'alert-rules.yaml'
+  - 'recording-rules.yaml'
+
+# Scrape configurations
+scrape_configs:
+  # ===== API GATEWAY =====
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets:
+          - 'api-gateway:8002'
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        regex: '([^:]+)(?::\d+)?'
+        replacement: '$1'
+
+  # ===== NEURAL PROCESSOR =====
+  - job_name: 'neural-processor'
+    static_configs:
+      - targets:
+          - 'neural-processor:8002'
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # ===== WEBSOCKET SERVER =====
+  - job_name: 'websocket-server'
+    static_configs:
+      - targets:
+          - 'websocket-server:8001'
+    metrics_path: '/metrics'
+    scrape_interval: 5s
+
+  # ===== POSTGRESQL =====
+  - job_name: 'postgres'
+    static_configs:
+      - targets:
+          - 'postgres-exporter:9187'
+    scrape_interval: 30s
+
+  # ===== REDIS CLUSTER =====
+  - job_name: 'redis'
+    static_configs:
+      - targets:
+          - 'redis-exporter:9121'
+    scrape_interval: 15s
+
+  # ===== KAFKA =====
+  - job_name: 'kafka'
+    static_configs:
+      - targets:
+          - 'kafka-exporter:9308'
+    scrape_interval: 30s
+
+  # ===== ELASTICSEARCH =====
+  - job_name: 'elasticsearch'
+    static_configs:
+      - targets:
+          - 'elasticsearch-exporter:9114'
+    scrape_interval: 30s
+
+  # ===== KUBERNETES METRICS =====
+  - job_name: 'kubernetes-apiservers'
+    kubernetes_sd_configs:
+      - role: endpoints
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: default;kubernetes;https
+
+  - job_name: 'kubernetes-nodes'
+    kubernetes_sd_configs:
+      - role: node
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    relabel_configs:
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)
+
+  - job_name: 'kubernetes-pods'
+    kubernetes_sd_configs:
+      - role: pod
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: true
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        action: replace
+        target_label: __metrics_path__
+        regex: (.+)
+      - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        action: replace
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - action: labelmap
+        regex: __meta_kubernetes_pod_label_(.+)
+      - source_labels: [__meta_kubernetes_namespace]
+        action: replace
+        target_label: kubernetes_namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        action: replace
+        target_label: kubernetes_pod_name
+
+  # ===== NVIDIA GPU METRICS =====
+  - job_name: 'nvidia-gpu'
+    static_configs:
+      - targets:
+          - 'nvidia-exporter:9445'
+    scrape_interval: 10s
+
+  # ===== NODE EXPORTER =====
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets:
+          - 'node-exporter:9100'
+    scrape_interval: 30s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # ===== CADVISOR (Container Metrics) =====
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets:
+          - 'cadvisor:8080'
+    scrape_interval: 30s
+
+  # ===== BLACKBOX EXPORTER (Endpoint Monitoring) =====
+  - job_name: 'blackbox'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://eidolon.ai
+          - https://api.eidolon.ai/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # ===== CUSTOM APPLICATION METRICS =====
+  - job_name: 'cognitive-analytics'
+    static_configs:
+      - targets:
+          - 'analytics-service:8003'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+
+  - job_name: 'pattern-recognition'
+    static_configs:
+      - targets:
+          - 'pattern-service:8004'
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  - job_name: 'biometric-processor'
+    static_configs:
+      - targets:
+          - 'biometric-service:8005'
+    metrics_path: '/metrics'
+    scrape_interval: 5s
+
+# Remote write configuration (for long-term storage)
+remote_write:
+  - url: 'http://prometheus-remote-storage:9201/write'
+    queue_config:
+      capacity: 10000
+      max_shards: 50
+      min_shards: 1
+      max_samples_per_send: 5000
+      batch_send_deadline: 5s
+      min_backoff: 30ms
+      max_backoff: 100ms
+
+# Remote read configuration
+remote_read:
+  - url: 'http://prometheus-remote-storage:9201/read'
+    read_recent: true
+
+# Storage configuration (command-line flags used instead)
+# These settings are configured via command line in docker-compose.yml

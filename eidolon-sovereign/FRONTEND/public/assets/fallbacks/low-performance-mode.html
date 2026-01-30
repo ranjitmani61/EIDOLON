@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" class="eidolon-low-performance">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="EIDOLON Low Performance Mode - Cognitive Interface for Legacy Hardware">
+    <meta name="theme-color" content="#0a0a0f">
+    
+    <title>EIDOLON • Low Performance Mode</title>
+    
+    <!-- Minimal CSS for low-performance mode -->
+    <style>
+        :root {
+            --void-primary: #0a0a0f;
+            --void-secondary: #1a1a2e;
+            --quantum-blue: #4a6fff;
+            --neural-green: #00ff88;
+            --entropy-purple: #8a2be2;
+            --error-red: #ff4a4a;
+            --text-primary: #ccd9ff;
+            --text-secondary: #8888aa;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--void-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.6;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        
+        /* Minimal quantum field animation */
+        @keyframes quantum-pulse {
+            0%, 100% { opacity: 0.05; }
+            50% { opacity: 0.15; }
+        }
+        
+        @keyframes entropy-drift {
+            0% { transform: translateX(0) translateY(0); }
+            100% { transform: translateX(100px) translateY(50px); }
+        }
+        
+        .quantum-field {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 300%;
+            height: 300%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(74, 111, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(138, 43, 226, 0.02) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(0, 255, 136, 0.01) 0%, transparent 50%);
+            animation: entropy-drift 120s linear infinite;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .quantum-particle {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            background: var(--quantum-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 3px var(--quantum-blue);
+            animation: quantum-pulse 2s ease-in-out infinite;
+        }
+        
+        .main-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1;
+            overflow-y: auto;
+        }
+        
+        .void-header {
+            text-align: center;
+            margin-bottom: 40px;
+            max-width: 800px;
+        }
+        
+        .void-glyph {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--quantum-blue);
+            font-family: 'Courier New', monospace;
+            opacity: 0.8;
+        }
+        
+        .void-title {
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--quantum-blue), var(--entropy-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .void-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+        
+        .performance-warning {
+            background: rgba(20, 20, 40, 0.7);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            max-width: 800px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .performance-warning::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--quantum-blue), var(--neural-green), var(--entropy-purple));
+        }
+        
+        .warning-icon {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: var(--neural-green);
+        }
+        
+        .warning-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        .warning-description {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+        }
+        
+        .hardware-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+        
+        .hardware-item {
+            background: rgba(10, 15, 30, 0.5);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .hardware-label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .hardware-value {
+            display: block;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        
+        .hardware-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .status-optimal {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--neural-green);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+        
+        .status-degraded {
+            background: rgba(255, 193, 7, 0.15);
+            color: #ffc107;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+        
+        .status-critical {
+            background: rgba(255, 74, 74, 0.15);
+            color: var(--error-red);
+            border: 1px solid rgba(255, 74, 74, 0.3);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .void-button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 180px;
+        }
+        
+        .button-primary {
+            background: linear-gradient(135deg, var(--quantum-blue), #6a5fff);
+            color: white;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+        }
+        
+        .button-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(74, 111, 255, 0.2);
+            border-color: rgba(100, 150, 255, 0.5);
+        }
+        
+        .button-secondary {
+            background: rgba(40, 40, 60, 0.7);
+            color: var(--text-primary);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .button-secondary:hover {
+            background: rgba(60, 60, 80, 0.7);
+            border-color: rgba(140, 140, 255, 0.3);
+        }
+        
+        .button-icon {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .performance-tips {
+            background: rgba(10, 20, 40, 0.6);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            max-width: 800px;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+        }
+        
+        .tips-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .tip-item {
+            background: rgba(20, 25, 45, 0.5);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(100, 100, 255, 0.05);
+        }
+        
+        .tip-icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--quantum-blue);
+        }
+        
+        .tip-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        .resource-meter {
+            margin: 30px 0;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .meter-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .meter-bar {
+            height: 8px;
+            background: rgba(40, 40, 60, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neural-green), var(--quantum-blue));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .cognitive-interface {
+            margin-top: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .interface-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .cognitive-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .cognitive-button {
+            padding: 12px 25px;
+            background: rgba(30, 35, 60, 0.7);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+        
+        .cognitive-button:hover {
+            background: rgba(40, 45, 80, 0.7);
+            border-color: rgba(140, 140, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .textual-void {
+            margin-top: 40px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+            max-width: 800px;
+            text-align: center;
+        }
+        
+        .textual-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: var(--quantum-blue);
+        }
+        
+        .void-quote {
+            font-style: italic;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin: 20px 0;
+            line-height: 1.8;
+        }
+        
+        .void-signature {
+            color: var(--neural-green);
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .footer {
+            margin-top: 50px;
+            padding: 20px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(100, 100, 255, 0.1);
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .footer-link:hover {
+            color: var(--quantum-blue);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .void-title {
+                font-size: 2rem;
+            }
+            
+            .void-subtitle {
+                font-size: 1rem;
+            }
+            
+            .performance-warning, .performance-tips {
+                padding: 20px;
+            }
+            
+            .hardware-details {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .void-button {
+                width: 100%;
+            }
+            
+            .tips-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .void-title {
+                font-size: 1.8rem;
+            }
+            
+            .main-container {
+                padding: 10px;
+            }
+        }
+        
+        /* Print styles */
+        @media print {
+            .quantum-field, .quantum-particle,
+            .action-buttons, .cognitive-controls {
+                display: none;
+            }
+            
+            body {
+                background: white;
+                color: black;
+            }
+        }
+    </style>
+    
+    <!-- Minimal script for hardware detection -->
+    <script>
+        // Hardware detection for low-performance mode
+        class LowPerformanceDetector {
+            constructor() {
+                this.metrics = {
+                    gpuTier: 'unknown',
+                    memory: 'unknown',
+                    cpuCores: 1,
+                    fpsCapability: 30,
+                    webGLSupported: false,
+                    webGPUSupported: false
+                };
+                
+                this.thresholds = {
+                    minMemory: 2048, // 2GB
+                    minCores: 2,
+                    minFPS: 30
+                };
+            }
+            
+            async detect() {
+                try {
+                    // Detect WebGL support
+                    this.metrics.webGLSupported = this.detectWebGL();
+                    
+                    // Detect WebGPU support
+                    this.metrics.webGPUSupported = this.detectWebGPU();
+                    
+                    // Detect memory (approximate)
+                    this.metrics.memory = this.estimateMemory();
+                    
+                    // Detect CPU cores
+                    this.metrics.cpuCores = navigator.hardwareConcurrency || 1;
+                    
+                    // Estimate GPU tier
+                    this.metrics.gpuTier = await this.estimateGPUTier();
+                    
+                    // Estimate FPS capability
+                    this.metrics.fpsCapability = this.estimateFPSCapability();
+                    
+                    return this.metrics;
+                    
+                } catch (error) {
+                    console.warn('Hardware detection failed:', error);
+                    return this.metrics;
+                }
+            }
+            
+            detectWebGL() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    return !!(window.WebGLRenderingContext && 
+                             (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+                } catch {
+                    return false;
+                }
+            }
+            
+            detectWebGPU() {
+                return !!(navigator.gpu);
+            }
+            
+            estimateMemory() {
+                // Rough memory estimation (non-standard APIs)
+                if (performance && performance.memory) {
+                    const mem = performance.memory;
+                    return Math.round(mem.jsHeapSizeLimit / (1024 * 1024)); // MB
+                }
+                
+                // Fallback based on device hints
+                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+                return isMobile ? 2048 : 4096; // Assume 2GB mobile, 4GB desktop
+            }
+            
+            async estimateGPUTier() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                    
+                    if (!gl) return 'none';
+                    
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL).toLowerCase();
+                        
+                        if (renderer.includes('nvidia') || renderer.includes('amd') || renderer.includes('radeon')) {
+                            return 'high';
+                        } else if (renderer.includes('intel')) {
+                            return 'medium';
+                        } else if (renderer.includes('apple') || renderer.includes('adreno') || renderer.includes('mali')) {
+                            return 'mobile';
+                        }
+                    }
+                    
+                    // Estimate based on capabilities
+                    const maxTextures = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
+                    return maxTextures >= 16 ? 'medium' : 'low';
+                    
+                } catch {
+                    return 'unknown';
+                }
+            }
+            
+            estimateFPSCapability() {
+                const gpuTier = this.metrics.gpuTier;
+                const memory = this.metrics.memory;
+                const cores = this.metrics.cpuCores;
+                
+                if (gpuTier === 'high' && memory > 8192 && cores >= 4) return 90;
+                if (gpuTier === 'medium' && memory > 4096 && cores >= 2) return 60;
+                if (gpuTier === 'mobile' && memory > 2048 && cores >= 4) return 30;
+                return 15; // Very low end
+            }
+            
+            getStatus() {
+                const issues = [];
+                
+                if (this.metrics.memory !== 'unknown' && this.metrics.memory < this.thresholds.minMemory) {
+                    issues.push('insufficient_memory');
+                }
+                
+                if (this.metrics.cpuCores < this.thresholds.minCores) {
+                    issues.push('insufficient_cores');
+                }
+                
+                if (!this.metrics.webGLSupported) {
+                    issues.push('no_webgl');
+                }
+                
+                if (this.metrics.fpsCapability < this.thresholds.minFPS) {
+                    issues.push('low_fps_capability');
+                }
+                
+                return {
+                    canRun: issues.length === 0,
+                    issues: issues,
+                    severity: issues.length > 2 ? 'critical' : issues.length > 0 ? 'degraded' : 'optimal',
+                    recommendedMode: issues.length > 0 ? 'textual' : 'low_performance'
+                };
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', async () => {
+            const detector = new LowPerformanceDetector();
+            const metrics = await detector.detect();
+            const status = detector.getStatus();
+            
+            // Update UI with detected metrics
+            updateHardwareDisplay(metrics, status);
+            setupEventListeners(status);
+            
+            // Start minimal quantum animation
+            createQuantumParticles();
+        });
+        
+        function updateHardwareDisplay(metrics, status) {
+            // GPU
+            const gpuElement = document.getElementById('gpu-info');
+            if (gpuElement) {
+                gpuElement.querySelector('.hardware-value').textContent = 
+                    `${metrics.gpuTier.toUpperCase()} • WebGL: ${metrics.webGLSupported ? '✓' : '✗'} • WebGPU: ${metrics.webGPUSupported ? '✓' : '✗'}`;
+                
+                const statusSpan = gpuElement.querySelector('.hardware-status');
+                statusSpan.className = 'hardware-status ' + getStatusClass(status.severity);
+                statusSpan.textContent = status.severity.toUpperCase();
+            }
+            
+            // Memory
+            const memoryElement = document.getElementById('memory-info');
+            if (memoryElement && metrics.memory !== 'unknown') {
+                memoryElement.querySelector('.hardware-value').textContent = 
+                    `${metrics.memory} MB`;
+                
+                const memStatus = metrics.memory < 2048 ? 'critical' : 
+                                 metrics.memory < 4096 ? 'degraded' : 'optimal';
+                memoryElement.querySelector('.hardware-status').className = 
+                    'hardware-status ' + getStatusClass(memStatus);
+                memoryElement.querySelector('.hardware-status').textContent = 
+                    memStatus.toUpperCase();
+            }
+            
+            // CPU
+            const cpuElement = document.getElementById('cpu-info');
+            if (cpuElement) {
+                cpuElement.querySelector('.hardware-value').textContent = 
+                    `${metrics.cpuCores} Cores`;
+                
+                const cpuStatus = metrics.cpuCores < 2 ? 'critical' : 
+                                 metrics.cpuCores < 4 ? 'degraded' : 'optimal';
+                cpuElement.querySelector('.hardware-status').className = 
+                    'hardware-status ' + getStatusClass(cpuStatus);
+                cpuElement.querySelector('.hardware-status').textContent = 
+                    cpuStatus.toUpperCase();
+            }
+            
+            // Performance meter
+            const meterFill = document.getElementById('performance-meter');
+            if (meterFill) {
+                const performancePercent = Math.min(100, (metrics.fpsCapability / 90) * 100);
+                meterFill.style.width = `${performancePercent}%`;
+                
+                const meterLabel = document.querySelector('.meter-label span:last-child');
+                if (meterLabel) {
+                    meterLabel.textContent = `${metrics.fpsCapability} FPS Capability`;
+                }
+            }
+            
+            // Update action buttons based on status
+            const primaryAction = document.getElementById('primary-action');
+            if (primaryAction) {
+                if (status.canRun) {
+                    primaryAction.textContent = 'Enter Low-Performance Void';
+                    primaryAction.onclick = () => attemptLowPerformanceMode();
+                } else {
+                    primaryAction.textContent = 'View Textual Interface';
+                    primaryAction.onclick = () => showTextualInterface();
+                }
+            }
+        }
+        
+        function getStatusClass(severity) {
+            switch(severity) {
+                case 'optimal': return 'status-optimal';
+                case 'degraded': return 'status-degraded';
+                case 'critical': return 'status-critical';
+                default: return 'status-degraded';
+            }
+        }
+        
+        function setupEventListeners(status) {
+            // Retry with full experience
+            const retryButton = document.getElementById('retry-full-experience');
+            if (retryButton) {
+                retryButton.onclick = () => {
+                    window.location.href = '/?force_full=true';
+                };
+            }
+            
+            // Textual interface
+            const textualButton = document.getElementById('textual-interface');
+            if (textualButton) {
+                textualButton.onclick = () => showTextualInterface();
+            }
+            
+            // Download report
+            const downloadButton = document.getElementById('download-report');
+            if (downloadButton) {
+                downloadButton.onclick = () => downloadHardwareReport();
+            }
+        }
+        
+        function createQuantumParticles() {
+            const container = document.querySelector('.quantum-field');
+            if (!container) return;
+            
+            // Create minimal particles (very few for performance)
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'quantum-particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 2}s`;
+                particle.style.opacity = Math.random() * 0.3 + 0.1;
+                container.appendChild(particle);
+            }
+        }
+        
+        function attemptLowPerformanceMode() {
+            // Try to load the low-performance JavaScript interface
+            const loadingText = document.createElement('div');
+            loadingText.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                color: var(--quantum-blue);
+                font-size: 1.2rem;
+                text-align: center;
+                z-index: 1000;
+            `;
+            loadingText.innerHTML = `
+                <div class="void-glyph">🌀</div>
+                <div>Initializing Low-Performance Void...</div>
+                <div style="margin-top: 20px; color: var(--text-secondary); font-size: 0.9rem;">
+                    This may take a moment on your hardware.
+                </div>
+            `;
+            
+            document.body.appendChild(loadingText);
+            
+            // Load low-performance module
+            const script = document.createElement('script');
+            script.src = '/js/low-performance-void.js';
+            script.onload = () => {
+                loadingText.innerHTML = `
+                    <div class="void-glyph">✨</div>
+                    <div>Low-Performance Void Ready</div>
+                    <div style="margin-top: 20px;">
+                        <button onclick="window.LowPerformanceVoid.initialize()" 
+                                style="padding: 10px 20px; background: var(--quantum-blue); 
+                                       border: none; border-radius: 6px; color: white; cursor: pointer;">
+                            Enter Void
+                        </button>
+                    </div>
+                `;
+            };
+            
+            script.onerror = () => {
+                loadingText.innerHTML = `
+                    <div class="void-glyph">⚠️</div>
+                    <div>Failed to load low-performance mode</div>
+                    <div style="margin-top: 20px;">
+                        <button onclick="showTextualInterface()" 
+                                style="padding: 10px 20px; background: rgba(40, 40, 60, 0.7); 
+                                       border: 1px solid rgba(100, 100, 255, 0.2); border-radius: 6px; 
+                                       color: var(--text-primary); cursor: pointer;">
+                            Use Textual Interface Instead
+                        </button>
+                    </div>
+                `;
+            };
+            
+            document.head.appendChild(script);
+        }
+        
+        function showTextualInterface() {
+            document.querySelector('.main-container').innerHTML = `
+                <div class="textual-void">
+                    <div class="void-glyph">📜</div>
+                    <div class="textual-title">EIDOLON Textual Interface</div>
+                    <div class="void-quote">
+                        "The void exists between words, in the silence between thoughts. 
+                        Even in textual form, the patterns emerge."
+                    </div>
+                    <div style="margin: 30px 0;">
+                        <div style="color: var(--neural-green); margin-bottom: 15px;">
+                            Available Cognitive Functions:
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                            <div style="padding: 15px; background: rgba(20, 25, 45, 0.5); border-radius: 8px;">
+                                <div style="color: var(--quantum-blue); margin-bottom: 10px;">Pattern Analysis</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    Analyze cognitive patterns from text input
+                                </div>
+                            </div>
+                            <div style="padding: 15px; background: rgba(20, 25, 45, 0.5); border-radius: 8px;">
+                                <div style="color: var(--quantum-blue); margin-bottom: 10px;">Entropy Mapping</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    Map conceptual entropy through textual patterns
+                                </div>
+                            </div>
+                            <div style="padding: 15px; background: rgba(20, 25, 45, 0.5); border-radius: 8px;">
+                                <div style="color: var(--quantum-blue); margin-bottom: 10px;">Quantum Narrative</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    Generate quantum-inspired textual experiences
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 30px;">
+                        <button onclick="startTextualExperience()" 
+                                style="padding: 12px 30px; background: var(--quantum-blue); 
+                                       border: none; border-radius: 8px; color: white; 
+                                       cursor: pointer; font-size: 1rem;">
+                            Begin Textual Experience
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function downloadHardwareReport() {
+            const detector = new LowPerformanceDetector();
+            detector.detect().then(metrics => {
+                const status = detector.getStatus();
+                
+                const report = {
+                    timestamp: new Date().toISOString(),
+                    url: window.location.href,
+                    userAgent: navigator.userAgent,
+                    metrics: metrics,
+                    status: status,
+                    recommendations: generateRecommendations(metrics, status)
+                };
+                
+                const dataStr = JSON.stringify(report, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `eidolon-hardware-report-${Date.now()}.json`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+            });
+        }
+        
+        function generateRecommendations(metrics, status) {
+            const recommendations = [];
+            
+            if (!metrics.webGLSupported) {
+                recommendations.push({
+                    issue: 'WebGL not supported',
+                    solution: 'Update your browser or enable hardware acceleration',
+                    priority: 'high'
+                });
+            }
+            
+            if (metrics.memory < 2048) {
+                recommendations.push({
+                    issue: 'Insufficient memory',
+                    solution: 'Close other applications or upgrade your device',
+                    priority: 'medium'
+                });
+            }
+            
+            if (metrics.cpuCores < 2) {
+                recommendations.push({
+                    issue: 'Single-core CPU detected',
+                    solution: 'Consider upgrading to a multi-core processor',
+                    priority: 'medium'
+                });
+            }
+            
+            return recommendations;
+        }
+    </script>
+</head>
+<body>
+    <!-- Minimal quantum field background -->
+    <div class="quantum-field"></div>
+    
+    <div class="main-container">
+        <header class="void-header">
+            <div class="void-glyph">🌀</div>
+            <h1 class="void-title">EIDOLON • Low Performance Mode</h1>
+            <p class="void-subtitle">
+                Cognitive interface adapted for legacy and low-performance hardware
+            </p>
+        </header>
+        
+        <section class="performance-warning">
+            <div class="warning-icon">⚡</div>
+            <h2 class="warning-title">Hardware Limitations Detected</h2>
+            <p class="warning-description">
+                Your current hardware configuration cannot support the full EIDOLON experience. 
+                The interface has been automatically adapted to provide a reduced but functional 
+                cognitive environment. Some quantum visualization features may be limited.
+            </p>
+            
+            <div class="hardware-details">
+                <div class="hardware-item" id="gpu-info">
+                    <span class="hardware-label">Graphics Processor</span>
+                    <span class="hardware-value">Detecting...</span>
+                    <span class="hardware-status status-degraded">UNKNOWN</span>
+                </div>
+                
+                <div class="hardware-item" id="memory-info">
+                    <span class="hardware-label">Available Memory</span>
+                    <span class="hardware-value">Detecting...</span>
+                    <span class="hardware-status status-degraded">UNKNOWN</span>
+                </div>
+                
+                <div class="hardware-item" id="cpu-info">
+                    <span class="hardware-label">Processing Cores</span>
+                    <span class="hardware-value">Detecting...</span>
+                    <span class="hardware-status status-degraded">UNKNOWN</span>
+                </div>
+            </div>
+            
+            <div class="resource-meter">
+                <div class="meter-label">
+                    <span>Performance Capability</span>
+                    <span>-- FPS Capability</span>
+                </div>
+                <div class="meter-bar">
+                    <div class="meter-fill" id="performance-meter" style="width: 30%;"></div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="performance-tips">
+            <h3 class="tips-title">Optimization Recommendations</h3>
+            <div class="tips-grid">
+                <div class="tip-item">
+                    <div class="tip-icon">🔧</div>
+                    <div class="tip-text">
+                        Close other applications to free up memory and processing power
+                    </div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">🌐</div>
+                    <div class="tip-text">
+                        Use the latest version of Chrome, Firefox, or Edge for best performance
+                    </div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">⚡</div>
+                    <div class="tip-text">
+                        Enable hardware acceleration in your browser settings
+                    </div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">🖥️</div>
+                    <div class="tip-text">
+                        Connect to power source for consistent performance on laptops
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <div class="action-buttons">
+            <button id="primary-action" class="void-button button-primary">
+                <span class="button-icon">🌀</span>
+                <span>Enter Low-Performance Void</span>
+            </button>
+            
+            <button id="retry-full-experience" class="void-button button-secondary">
+                <span class="button-icon">🔄</span>
+                <span>Retry Full Experience</span>
+            </button>
+            
+            <button id="textual-interface" class="void-button button-secondary">
+                <span class="button-icon">📜</span>
+                <span>Textual Interface</span>
+            </button>
+            
+            <button id="download-report" class="void-button button-secondary">
+                <span class="button-icon">📋</span>
+                <span>Download Hardware Report</span>
+            </button>
+        </div>
+        
+        <section class="cognitive-interface">
+            <h3 class="interface-title">Available Cognitive Functions</h3>
+            <div class="cognitive-controls">
+                <button class="cognitive-button" onclick="alert('Pattern Analysis (Low-Performance Mode)')">
+                    Pattern Analysis
+                </button>
+                <button class="cognitive-button" onclick="alert('Entropy Mapping (Low-Performance Mode)')">
+                    Entropy Mapping
+                </button>
+                <button class="cognitive-button" onclick="alert('Quantum Narrative (Low-Performance Mode)')">
+                    Quantum Narrative
+                </button>
+                <button class="cognitive-button" onclick="alert('Cognitive Resonance (Low-Performance Mode)')">
+                    Cognitive Resonance
+                </button>
+            </div>
+        </section>
+        
+        <footer class="footer">
+            <p>EIDOLON Low Performance Mode • v4.0.2 • Optimized for legacy hardware</p>
+            <div class="footer-links">
+                <a href="/legal/privacy-policy.html" class="footer-link">Privacy Policy</a>
+                <a href="/legal/terms-of-service.html" class="footer-link">Terms of Service</a>
+                <a href="/legal/accessibility.html" class="footer-link">Accessibility</a>
+                <a href="mailto:support@eidolon.sovereign" class="footer-link">Support</a>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

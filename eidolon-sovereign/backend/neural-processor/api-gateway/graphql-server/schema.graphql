@@ -1,0 +1,260 @@
+# EIDOLON GraphQL Schema
+# Comprehensive schema for cognitive analysis, user management, and real-time interactions
+
+scalar DateTime
+scalar JSON
+
+# ===== USER TYPES =====
+
+type User {
+  id: ID!
+  username: String!
+  email: String!
+  fullName: String
+  avatarUrl: String
+  bio: String
+  isActive: Boolean!
+  isVerified: Boolean!
+  createdAt: DateTime!
+  lastLoginAt: DateTime
+  profile: UserProfile
+}
+
+type UserProfile {
+  userId: ID!
+  preferences: JSON
+  settings: JSON
+  privacySettings: JSON
+  notificationSettings: JSON
+  timezone: String!
+  language: String!
+}
+
+# ===== COGNITIVE TYPES =====
+
+type CognitiveState {
+  userId: ID!
+  sessionId: ID
+  cognitiveLoad: Float!
+  focusScore: Float!
+  stressLevel: Float!
+  engagementLevel: Float!
+  measuredAt: DateTime!
+  recommendations: [String!]
+  metadata: JSON
+}
+
+type PatternDetection {
+  id: ID!
+  userId: ID!
+  sessionId: ID
+  patternType: String!
+  patternData: JSON!
+  confidenceScore: Float!
+  detectedAt: DateTime!
+  features: JSON
+  visualData: JSON
+  metadata: JSON
+}
+
+type HesitationAnalysis {
+  userId: ID!
+  sessionId: ID
+  hesitationScore: Float!
+  uncertaintyLevel: Float!
+  detectedAt: DateTime!
+  cursorPath: [CursorPoint!]!
+  hesitationPoints: [HesitationPoint!]!
+  duration: Int
+  metadata: JSON
+}
+
+type CursorPoint {
+  x: Float!
+  y: Float!
+  timestamp: DateTime!
+}
+
+type HesitationPoint {
+  x: Float!
+  y: Float!
+  timestamp: DateTime!
+  intensity: Float!
+}
+
+type IntentPrediction {
+  id: ID!
+  userId: ID!
+  sessionId: ID
+  predictedIntent: String!
+  intentCategory: String!
+  confidenceScore: Float!
+  contextData: JSON!
+  behavioralSignals: JSON
+  predictedAt: DateTime!
+  validated: Boolean
+  actualIntent: String
+  metadata: JSON
+}
+
+type PatternAnalytics {
+  userId: ID!
+  totalPatterns: Int!
+  uniquePatterns: Int!
+  averageConfidence: Float!
+  patternsByType: [PatternTypeCount!]!
+  timeRange: TimeRange!
+}
+
+type PatternTypeCount {
+  patternType: String!
+  count: Int!
+}
+
+type TimeRange {
+  start: DateTime!
+  end: DateTime!
+}
+
+# ===== BIOMETRIC TYPES =====
+
+type BiometricData {
+  userId: ID!
+  sessionId: ID
+  heartRate: Int
+  hrv: Int
+  skinConductance: Float
+  pupilDiameter: Float
+  blinkRate: Int
+  breathingRate: Int
+  timestamp: DateTime!
+  sampleQuality: Float!
+  metadata: JSON
+}
+
+# ===== SESSION TYPES =====
+
+type CognitiveSession {
+  id: ID!
+  userId: ID!
+  sessionType: String!
+  startedAt: DateTime!
+  endedAt: DateTime
+  duration: Int
+  performanceMetrics: JSON
+  metadata: JSON
+}
+
+# ===== AUTH TYPES =====
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+# ===== INPUT TYPES =====
+
+input RegisterInput {
+  username: String!
+  email: String!
+  password: String!
+  fullName: String
+}
+
+input UpdateProfileInput {
+  fullName: String
+  bio: String
+  avatarUrl: String
+}
+
+input CognitiveStateInput {
+  userId: ID!
+  sessionId: ID
+  cognitiveLoad: Float
+  focusScore: Float
+  stressLevel: Float
+  engagementLevel: Float
+}
+
+input HesitationInput {
+  userId: ID!
+  sessionId: ID
+  cursorData: [CursorPointInput!]!
+}
+
+input CursorPointInput {
+  x: Float!
+  y: Float!
+  timestamp: DateTime!
+}
+
+input PatternInput {
+  userId: ID!
+  sessionId: ID
+  patternData: JSON!
+}
+
+input IntentInput {
+  userId: ID!
+  sessionId: ID
+  contextData: JSON!
+}
+
+# ===== QUERIES =====
+
+type Query {
+  # User queries
+  me: User
+  user(id: ID!): User
+  users(query: String, limit: Int): [User!]!
+  userProfile(userId: ID!): UserProfile
+  
+  # Cognitive queries
+  cognitiveState(userId: ID!): CognitiveState
+  userPatterns(userId: ID!, patternType: String, limit: Int): [PatternDetection!]!
+  intentPredictions(userId: ID!, limit: Int): [IntentPrediction!]!
+  hesitationAnalysis(userId: ID!, sessionId: ID): HesitationAnalysis
+  patternAnalytics(userId: ID!, timeRange: JSON): PatternAnalytics!
+  
+  # Session queries
+  userSessions(userId: ID!, limit: Int): [CognitiveSession!]!
+  activeSession(userId: ID!): CognitiveSession
+}
+
+# ===== MUTATIONS =====
+
+type Mutation {
+  # Authentication
+  register(input: RegisterInput!): AuthPayload!
+  login(email: String!, password: String!): AuthPayload!
+  logout: Boolean!
+  
+  # User management
+  updateProfile(input: UpdateProfileInput!): User!
+  updatePreferences(preferences: JSON!): UserProfile!
+  changePassword(currentPassword: String!, newPassword: String!): Boolean!
+  deleteAccount: Boolean!
+  
+  # Cognitive operations
+  analyzeHesitation(input: HesitationInput!): HesitationAnalysis!
+  detectPattern(input: PatternInput!): PatternDetection!
+  updateCognitiveState(input: CognitiveStateInput!): CognitiveState!
+  predictIntent(input: IntentInput!): IntentPrediction!
+  
+  # Session management
+  startSession(userId: ID!, sessionType: String!): CognitiveSession!
+  endSession(sessionId: ID!): CognitiveSession!
+}
+
+# ===== SUBSCRIPTIONS =====
+
+type Subscription {
+  # Real-time cognitive updates
+  cognitiveStateUpdated(userId: ID!): CognitiveState!
+  patternDetected(userId: ID!): PatternDetection!
+  hesitationDetected(userId: ID!): HesitationAnalysis!
+  intentPredicted(userId: ID!): IntentPrediction!
+  
+  # Real-time biometric updates
+  biometricUpdate(userId: ID!): BiometricData!
+}

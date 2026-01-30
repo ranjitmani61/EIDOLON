@@ -1,0 +1,154 @@
+# EIDOLON Sovereign - Pod Disruption Budgets
+# ==========================================
+# Ensures high availability during voluntary disruptions
+
+---
+# Frontend PDB - Allow max 1 unavailable
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-frontend-pdb
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: frontend
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: eidolon
+      component: frontend
+
+---
+# Backend API PDB - Ensure 2/3 always available
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-backend-pdb
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: backend
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: eidolon
+      component: backend
+
+---
+# WebSocket PDB - Keep at least 1 running
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-websocket-pdb
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: websocket
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: eidolon
+      component: websocket
+
+---
+# Neural Processor PDB - Allow full disruption (only 1 replica)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-neural-pdb
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: neural-processor
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: eidolon
+      component: neural-processor
+
+---
+# Stream Processor PDB - Keep at least 1 running
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-stream-processor-pdb
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: stream-processor
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: eidolon
+      component: stream-processor
+
+---
+# Staging Environment PDBs (more relaxed)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-frontend-pdb
+  namespace: eidolon-staging
+  labels:
+    app: eidolon
+    component: frontend
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: eidolon
+      component: frontend
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-backend-pdb
+  namespace: eidolon-staging
+  labels:
+    app: eidolon
+    component: backend
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: eidolon
+      component: backend
+
+---
+# Development Environment PDBs (very relaxed)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-frontend-pdb
+  namespace: eidolon-dev
+  labels:
+    app: eidolon
+    component: frontend
+spec:
+  maxUnavailable: "100%"  # Allow full disruption in dev
+  selector:
+    matchLabels:
+      app: eidolon
+      component: frontend
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: eidolon-backend-pdb
+  namespace: eidolon-dev
+  labels:
+    app: eidolon
+    component: backend
+spec:
+  maxUnavailable: "100%"
+  selector:
+    matchLabels:
+      app: eidolon
+      component: backend

@@ -1,0 +1,262 @@
+# EIDOLON Sovereign - Kubernetes Namespaces
+# ==========================================
+# Namespace definitions for environment isolation
+
+---
+# Development namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-dev
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: namespace
+    environment: development
+  annotations:
+    description: "EIDOLON development environment"
+
+---
+# Staging namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-staging
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: namespace
+    environment: staging
+  annotations:
+    description: "EIDOLON staging environment"
+
+---
+# Production namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-production
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: namespace
+    environment: production
+  annotations:
+    description: "EIDOLON production environment"
+
+---
+# Monitoring namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: namespace
+    environment: shared
+  annotations:
+    description: "EIDOLON monitoring and observability"
+
+---
+# Resource Quotas for Development
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: eidolon-dev-quota
+  namespace: eidolon-dev
+spec:
+  hard:
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    limits.cpu: "8"
+    limits.memory: 16Gi
+    pods: "20"
+    services: "10"
+    secrets: "20"
+    configmaps: "20"
+    persistentvolumeclaims: "5"
+
+---
+# Resource Quotas for Staging
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: eidolon-staging-quota
+  namespace: eidolon-staging
+spec:
+  hard:
+    requests.cpu: "8"
+    requests.memory: 16Gi
+    limits.cpu: "16"
+    limits.memory: 32Gi
+    pods: "50"
+    services: "20"
+    secrets: "30"
+    configmaps: "30"
+    persistentvolumeclaims: "10"
+
+---
+# Resource Quotas for Production
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: eidolon-production-quota
+  namespace: eidolon-production
+spec:
+  hard:
+    requests.cpu: "32"
+    requests.memory: 64Gi
+    limits.cpu: "64"
+    limits.memory: 128Gi
+    pods: "100"
+    services: "50"
+    secrets: "50"
+    configmaps: "50"
+    persistentvolumeclaims: "20"
+    requests.nvidia.com/gpu: "4"
+
+---
+# Limit Ranges for Development
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: eidolon-dev-limits
+  namespace: eidolon-dev
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "500m"
+        memory: 512Mi
+      defaultRequest:
+        cpu: "100m"
+        memory: 128Mi
+      max:
+        cpu: "2"
+        memory: 4Gi
+      min:
+        cpu: "50m"
+        memory: 64Mi
+    - type: Pod
+      max:
+        cpu: "4"
+        memory: 8Gi
+
+---
+# Limit Ranges for Staging
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: eidolon-staging-limits
+  namespace: eidolon-staging
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "1"
+        memory: 1Gi
+      defaultRequest:
+        cpu: "200m"
+        memory: 256Mi
+      max:
+        cpu: "4"
+        memory: 8Gi
+      min:
+        cpu: "50m"
+        memory: 64Mi
+    - type: Pod
+      max:
+        cpu: "8"
+        memory: 16Gi
+
+---
+# Limit Ranges for Production
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: eidolon-production-limits
+  namespace: eidolon-production
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "2"
+        memory: 2Gi
+      defaultRequest:
+        cpu: "500m"
+        memory: 512Mi
+      max:
+        cpu: "8"
+        memory: 16Gi
+      min:
+        cpu: "100m"
+        memory: 128Mi
+    - type: Pod
+      max:
+        cpu: "16"
+        memory: 32Gi
+
+---
+# Network Policy - Development (permissive)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eidolon-dev-network-policy
+  namespace: eidolon-dev
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - {} # Allow all ingress in dev
+  egress:
+    - {} # Allow all egress in dev
+
+---
+# Network Policy - Production (restrictive)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eidolon-production-network-policy
+  namespace: eidolon-production
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow traffic from ingress controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+    # Allow internal traffic within namespace
+    - from:
+        - podSelector: {}
+  egress:
+    # Allow DNS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Allow internal traffic
+    - to:
+        - podSelector: {}
+    # Allow traffic to monitoring
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: eidolon-monitoring
+    # Allow external HTTPS
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 443

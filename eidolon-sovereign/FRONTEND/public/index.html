@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" data-eidolon-manifest="sovereign">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="EIDOLON: A digital nervous system">
+    <meta name="robots" content="noindex, nofollow">
+    <title>EIDOLON | Sovereign Manifestation</title>
+    
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    
+    <!-- Performance Preload -->
+    <link rel="preconnect" href="https://api.eidolon.sovereign" crossorigin>
+    <link rel="dns-prefetch" href="//ws.eidolon.sovereign">
+    
+    <!-- Critical CSS -->
+    <style id="eidolon-critical">
+        :root {
+            --void-color: #000000;
+            --entropy-hue: 0;
+            --cognitive-resonance: 1;
+            --biometric-pulse: 0.5;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--void-color);
+            position: fixed;
+            touch-action: none;
+        }
+        
+        #eidolon-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        #biometric-status {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255, 255, 255, 0.1);
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 2;
+            pointer-events: none;
+            transition: opacity 2s ease;
+        }
+        
+        #genesis-instruction {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.3);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 24px;
+            text-align: center;
+            white-space: nowrap;
+            z-index: 2;
+            pointer-events: none;
+            animation: breath 8s ease-in-out infinite;
+        }
+        
+        @keyframes breath {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.8; }
+        }
+        
+        .sensor-permission {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 1000;
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .sensor-permission.active {
+            display: flex;
+        }
+        
+        .permission-btn {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        
+        .permission-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Fallback for WebGPU unsupported */
+        .webgpu-warning {
+            display: none;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            color: #ff5555;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 3;
+        }
+    </style>
+</head>
+<body>
+    <!-- Genesis Void Canvas -->
+    <canvas id="eidolon-canvas"></canvas>
+    
+    <!-- Biometric Status Display -->
+    <div id="biometric-status">[EIDOLON_READY]</div>
+    
+    <!-- Genesis Instruction -->
+    <div id="genesis-instruction">Be still. The page is listening.</div>
+    
+    <!-- Sensor Permission Modal -->
+    <div id="sensor-permission-modal" class="sensor-permission">
+        <h2>EIDOLON: Biometric Access</h2>
+        <p>This experience requires access to ambient sensors for cognitive resonance.</p>
+        <p style="margin-top: 10px; font-size: 14px; opacity: 0.7;">
+            • Ambient light sensor<br>
+            • Device motion/orientation<br>
+            • Microphone (ambient analysis only)<br>
+            • Camera presence detection
+        </p>
+        <div style="margin-top: 30px;">
+            <button id="allow-sensors" class="permission-btn">Allow Cognitive Resonance</button>
+            <button id="deny-sensors" class="permission-btn" style="margin-left: 10px; background: transparent;">Experience Void Only</button>
+        </div>
+        <p style="margin-top: 20px; font-size: 12px; opacity: 0.5;">
+            No personal data is stored. All processing occurs locally.
+        </p>
+    </div>
+    
+    <!-- WebGPU Warning -->
+    <div id="webgpu-warning" class="webgpu-warning"></div>
+    
+    <!-- Error Boundary -->
+    <div id="eidolon-error" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; color: #fff; padding: 40px; font-family: monospace; z-index: 9999;">
+        <h2>EIDOLON SYSTEM ERROR</h2>
+        <pre id="error-details" style="margin-top: 20px; color: #ff5555;"></pre>
+        <button onclick="window.location.reload()" style="margin-top: 20px; padding: 10px 20px; background: #333; color: white; border: none; cursor: pointer;">
+            REINITIALIZE SYSTEM
+        </button>
+    </div>
+    
+    <!-- Core Scripts -->
+    <script type="module" src="/src/entry-points/genesis-minimal.js"></script>
+                
+                // Request sensor permissions
+                const permissions = await requestSensorPermissions();
+                
+                // Initialize core systems
+                const canvas = document.getElementById('eidolon-canvas');
+                const biometricStatus = document.getElementById('biometric-status');
+                const instruction = document.getElementById('genesis-instruction');
+                
+                // Initialize Cognitive State
+                const cognitiveState = new CognitiveState({
+                    canvas,
+                    permissions,
+                    onStateChange: (state) => {
+                        biometricStatus.textContent = `[${state.toUpperCase()}]`;
+                    }
+                });
+                
+                // Start EIDOLON
+                await initializeEidolon({
+                    canvas,
+                    cognitiveState,
+                    onReady: () => {
+                        // Fade out instruction
+                        instruction.style.opacity = '0';
+                        instruction.style.transition = 'opacity 3s ease';
+                        setTimeout(() => {
+                            instruction.style.display = 'none';
+                        }, 3000);
+                    }
+                });
+                
+                performance.mark('eidolon-genesis-end');
+                performance.measure('eidolon-initialization', 'eidolon-genesis-start', 'eidolon-genesis-end');
+                
+            } catch (error) {
+                console.error('EIDOLON Genesis failed:', error);
+                document.getElementById('eidolon-error').style.display = 'block';
+                document.getElementById('error-details').textContent = error.toString();
+            }
+        });
+        
+        async function checkWebGPUSupport() {
+            if (!navigator.gpu) {
+                return {
+                    supported: false,
+                    message: 'WebGPU not supported. Falling back to WebGL.'
+                };
+            }
+            
+            try {
+                const adapter = await navigator.gpu.requestAdapter();
+                if (!adapter) {
+                    return {
+                        supported: false,
+                        message: 'No WebGPU adapter available.'
+                    };
+                }
+                return { supported: true };
+            } catch (error) {
+                return {
+                    supported: false,
+                    message: `WebGPU error: ${error.message}`
+                };
+            }
+        }
+        
+        function showWebGPUWarning(message) {
+            const warning = document.getElementById('webgpu-warning');
+            warning.textContent = `⚠ ${message}`;
+            warning.style.display = 'block';
+            setTimeout(() => {
+                warning.style.opacity = '0';
+                warning.style.transition = 'opacity 2s ease';
+                setTimeout(() => {
+                    warning.style.display = 'none';
+                }, 2000);
+            }, 5000);
+        }
+        
+        async function requestSensorPermissions() {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('sensor-permission-modal');
+                const allowBtn = document.getElementById('allow-sensors');
+                const denyBtn = document.getElementById('deny-sensors');
+                
+                modal.classList.add('active');
+                
+                allowBtn.addEventListener('click', async () => {
+                    try {
+                        // Request microphone for ambient analysis
+                        const micStream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false
+                            }
+                        });
+                        
+                        // Request camera for presence detection
+                        const cameraStream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'user' }
+                        });
+                        
+                        // Stop tracks immediately - we just needed permission
+                        micStream.getTracks().forEach(track => track.stop());
+                        cameraStream.getTracks().forEach(track => track.stop());
+                        
+                        modal.classList.remove('active');
+                        resolve({
+                            microphone: true,
+                            camera: true,
+                            sensors: true
+                        });
+                    } catch (error) {
+                        console.warn('Sensor permission denied:', error);
+                        modal.classList.remove('active');
+                        resolve({
+                            microphone: false,
+                            camera: false,
+                            sensors: false
+                        });
+                    }
+                });
+                
+                denyBtn.addEventListener('click', () => {
+                    modal.classList.remove('active');
+                    resolve({
+                        microphone: false,
+                        camera: false,
+                        sensors: false
+                    });
+                });
+            });
+        }
+    </script>
+    
+    <!-- Preload fallback assets -->
+    <link rel="preload" href="/assets/js/genesis-core.js" as="script" crossorigin>
+    <link rel="preload" href="/assets/js/sensors/biometric-core.js" as="script" crossorigin>
+</body>
+</html>

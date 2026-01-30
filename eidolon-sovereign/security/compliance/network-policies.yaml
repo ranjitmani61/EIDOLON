@@ -1,0 +1,703 @@
+# EIDOLON Sovereign - Network Policies
+# =====================================
+# Zero-trust network security for Kubernetes
+
+---
+# Default Deny All (Foundation)
+---
+
+# Deny all ingress traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: eidolon-prod
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+
+---
+# Deny all egress traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: eidolon-prod
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+
+---
+# Frontend Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+      component: frontend
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow traffic from ingress controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 80
+  egress:
+    # Allow DNS resolution
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Allow traffic to backend API
+    - to:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 8000
+
+---
+# Backend API Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+      component: backend
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From ingress controller (external API access)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8000
+    # From frontend pods
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: frontend
+      ports:
+        - protocol: TCP
+          port: 8000
+    # From WebSocket server
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: websocket
+      ports:
+        - protocol: TCP
+          port: 8000
+    # From Prometheus (metrics scraping)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: monitoring
+          podSelector:
+            matchLabels:
+              app: prometheus
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # PostgreSQL
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Redis
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    # Kafka
+    - to:
+        - podSelector:
+            matchLabels:
+              app: kafka
+      ports:
+        - protocol: TCP
+          port: 9092
+    # Elasticsearch
+    - to:
+        - podSelector:
+            matchLabels:
+              app: elasticsearch
+      ports:
+        - protocol: TCP
+          port: 9200
+    # Neural processor
+    - to:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: neural-processor
+      ports:
+        - protocol: TCP
+          port: 8002
+    # External HTTPS (for AWS services, etc.)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+
+---
+# WebSocket Server Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: websocket-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+      component: websocket
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From ingress controller (WebSocket connections)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8001
+    # Prometheus metrics
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8001
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Backend API
+    - to:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 8000
+    # Redis (for pub/sub)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    # Kafka
+    - to:
+        - podSelector:
+            matchLabels:
+              app: kafka
+      ports:
+        - protocol: TCP
+          port: 9092
+
+---
+# Neural Processor Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: neural-processor-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+      component: neural-processor
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From backend only
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 8002
+    # Prometheus metrics
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8002
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # S3 for model downloads (AWS VPC endpoint)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+
+---
+# Database Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From backend
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 5432
+    # From stream processor
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: stream-processor
+      ports:
+        - protocol: TCP
+          port: 5432
+  egress:
+    # DNS only
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From backend
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 6379
+    # From WebSocket
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: websocket
+      ports:
+        - protocol: TCP
+          port: 6379
+    # From stream processor
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: stream-processor
+      ports:
+        - protocol: TCP
+          port: 6379
+  egress:
+    # DNS only
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+
+---
+# Monitoring Namespace Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-policy
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app: prometheus
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Grafana access
+    - from:
+        - podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - protocol: TCP
+          port: 9090
+    # Internal ingress for admin
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 9090
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Scrape all EIDOLON pods
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              project: eidolon
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 8001
+        - protocol: TCP
+          port: 8002
+
+---
+# Stream Processor Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: stream-processor-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+      component: stream-processor
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Health checks from kubelet
+    - from:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Kafka
+    - to:
+        - podSelector:
+            matchLabels:
+              app: kafka
+      ports:
+        - protocol: TCP
+          port: 9092
+    # PostgreSQL
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Redis
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    # Elasticsearch
+    - to:
+        - podSelector:
+            matchLabels:
+              app: elasticsearch
+      ports:
+        - protocol: TCP
+          port: 9200
+
+---
+# Kafka Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: kafka
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From backend
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 9092
+    # From WebSocket
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: websocket
+      ports:
+        - protocol: TCP
+          port: 9092
+    # From stream processor
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: stream-processor
+      ports:
+        - protocol: TCP
+          port: 9092
+    # Inter-broker communication
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kafka
+      ports:
+        - protocol: TCP
+          port: 9092
+        - protocol: TCP
+          port: 9093
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Zookeeper
+    - to:
+        - podSelector:
+            matchLabels:
+              app: zookeeper
+      ports:
+        - protocol: TCP
+          port: 2181
+    # Inter-broker
+    - to:
+        - podSelector:
+            matchLabels:
+              app: kafka
+      ports:
+        - protocol: TCP
+          port: 9092
+        - protocol: TCP
+          port: 9093
+
+---
+# Elasticsearch Policies
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elasticsearch-policy
+  namespace: eidolon-prod
+spec:
+  podSelector:
+    matchLabels:
+      app: elasticsearch
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From backend
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: backend
+      ports:
+        - protocol: TCP
+          port: 9200
+    # From stream processor
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eidolon
+              component: stream-processor
+      ports:
+        - protocol: TCP
+          port: 9200
+    # Inter-node communication
+    - from:
+        - podSelector:
+            matchLabels:
+              app: elasticsearch
+      ports:
+        - protocol: TCP
+          port: 9200
+        - protocol: TCP
+          port: 9300
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    # Inter-node
+    - to:
+        - podSelector:
+            matchLabels:
+              app: elasticsearch
+      ports:
+        - protocol: TCP
+          port: 9200
+        - protocol: TCP
+          port: 9300
+    # S3 snapshots
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

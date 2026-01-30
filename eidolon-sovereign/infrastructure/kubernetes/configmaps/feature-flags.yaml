@@ -1,0 +1,325 @@
+# EIDOLON SOVEREIGN - Feature Flags Configuration
+# Dynamic feature toggles for progressive rollouts and A/B testing
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-feature-flags
+  namespace: eidolon-production
+  labels:
+    app: eidolon
+    component: feature-flags
+data:
+  feature-flags.yaml: |
+    # EIDOLON Feature Flags Configuration
+    # Version: 2.1.0
+    # Updated: 2026-01-30
+    
+    # Global Settings
+    defaults:
+      enabled: false
+      percentage: 0
+      environments:
+        - production
+        - staging
+        - development
+    
+    # Feature Definitions
+    features:
+      # ===== NEURAL PROCESSING =====
+      neural_tensorrt_optimization:
+        description: "Enable TensorRT optimization for neural inference"
+        enabled: true
+        percentage: 100
+        environments: [production, staging]
+        metadata:
+          owner: ml-team
+          jira: EIDOLON-1234
+      
+      neural_flash_attention:
+        description: "Enable Flash Attention 2.0 for transformer models"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: ml-team
+          jira: EIDOLON-1235
+      
+      neural_quantization_int8:
+        description: "Enable INT8 quantization for mobile models"
+        enabled: true
+        percentage: 50
+        environments: [staging, development]
+        metadata:
+          owner: ml-team
+          jira: EIDOLON-1236
+      
+      # ===== PATTERN CRYSTALLIZATION =====
+      pattern_quantum_interference:
+        description: "Enable quantum interference pattern generator"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2001
+      
+      pattern_voronoi_cells:
+        description: "Enable Voronoi cell pattern generator"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2002
+      
+      pattern_neural_lattice:
+        description: "Enable neural lattice pattern generator"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2003
+      
+      pattern_fractal_recursive:
+        description: "Enable recursive fractal pattern generator"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2004
+      
+      pattern_crystalline_hex:
+        description: "Enable hexagonal crystalline pattern"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2005
+      
+      pattern_organic_flow:
+        description: "Enable organic flow pattern generator"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: frontend-team
+          jira: EIDOLON-2006
+      
+      # ===== GPU ACCELERATION =====
+      gpu_webgpu_enabled:
+        description: "Enable WebGPU compute shaders"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: platform-team
+          jira: EIDOLON-3001
+      
+      gpu_webgl_fallback:
+        description: "Enable WebGL fallback when WebGPU unavailable"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: platform-team
+          jira: EIDOLON-3002
+      
+      gpu_cpu_workers:
+        description: "Enable CPU web workers as final fallback"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: platform-team
+          jira: EIDOLON-3003
+      
+      # ===== BIOMETRIC PROCESSING =====
+      biometric_cursor_tracking:
+        description: "Enable cursor position and velocity tracking"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: biometric-team
+          jira: EIDOLON-4001
+      
+      biometric_hesitation_detection:
+        description: "Enable micro-hesitation detection algorithm"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: biometric-team
+          jira: EIDOLON-4002
+      
+      biometric_attention_heatmap:
+        description: "Enable attention focus heatmap generation"
+        enabled: true
+        percentage: 75
+        environments: [staging, development]
+        metadata:
+          owner: biometric-team
+          jira: EIDOLON-4003
+      
+      biometric_eye_tracking:
+        description: "Enable eye tracking via webcam (requires consent)"
+        enabled: false
+        percentage: 0
+        environments: [development]
+        metadata:
+          owner: biometric-team
+          jira: EIDOLON-4004
+          consent_required: true
+      
+      # ===== ANALYTICS =====
+      analytics_ab_testing:
+        description: "Enable A/B testing framework"
+        enabled: true
+        percentage: 100
+        environments: [production, staging]
+        metadata:
+          owner: analytics-team
+          jira: EIDOLON-5001
+      
+      analytics_cohort_analysis:
+        description: "Enable cohort analysis for user journeys"
+        enabled: true
+        percentage: 100
+        environments: [production, staging]
+        metadata:
+          owner: analytics-team
+          jira: EIDOLON-5002
+      
+      analytics_real_time_dashboard:
+        description: "Enable real-time analytics dashboard"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: analytics-team
+          jira: EIDOLON-5003
+      
+      # ===== SECURITY =====
+      security_rate_limiting:
+        description: "Enable API rate limiting"
+        enabled: true
+        percentage: 100
+        environments: [production, staging]
+        metadata:
+          owner: security-team
+          jira: EIDOLON-6001
+      
+      security_jwt_rotation:
+        description: "Enable automatic JWT secret rotation"
+        enabled: true
+        percentage: 100
+        environments: [production]
+        metadata:
+          owner: security-team
+          jira: EIDOLON-6002
+      
+      security_anomaly_detection:
+        description: "Enable ML-based anomaly detection"
+        enabled: true
+        percentage: 50
+        environments: [production, staging]
+        metadata:
+          owner: security-team
+          jira: EIDOLON-6003
+      
+      security_biometric_encryption:
+        description: "Enable quantum-resistant biometric encryption"
+        enabled: true
+        percentage: 100
+        environments: [production, staging, development]
+        metadata:
+          owner: security-team
+          jira: EIDOLON-6004
+      
+      # ===== EXPERIMENTAL (Q2 PREVIEW) =====
+      experimental_symbiote_engine:
+        description: "Enable Symbiote Engine for global data correlation"
+        enabled: false
+        percentage: 0
+        environments: [development]
+        metadata:
+          owner: research-team
+          jira: EIDOLON-7001
+          experimental: true
+      
+      experimental_collective_patterns:
+        description: "Enable cross-user pattern correlation"
+        enabled: false
+        percentage: 0
+        environments: [development]
+        metadata:
+          owner: research-team
+          jira: EIDOLON-7002
+          experimental: true
+      
+      experimental_voice_biometrics:
+        description: "Enable voice-based intent detection"
+        enabled: false
+        percentage: 0
+        environments: [development]
+        metadata:
+          owner: research-team
+          jira: EIDOLON-7003
+          experimental: true
+          consent_required: true
+      
+    # User Targeting Rules
+    targeting:
+      beta_users:
+        description: "Users opted into beta program"
+        criteria:
+          - user_tags contains "beta"
+        features:
+          - experimental_symbiote_engine
+          - experimental_collective_patterns
+      
+      enterprise_users:
+        description: "Enterprise tier customers"
+        criteria:
+          - subscription_tier equals "enterprise"
+        features:
+          - analytics_advanced_insights
+          - security_custom_retention
+      
+      internal_users:
+        description: "EIDOLON team members"
+        criteria:
+          - email ends_with "@eidolon.io"
+        features:
+          - all_experimental
+    
+    # Rollout Schedules
+    rollouts:
+      pattern_3d_webgpu:
+        description: "Gradual rollout of 3D WebGPU patterns"
+        schedule:
+          - date: "2026-02-01"
+            percentage: 10
+          - date: "2026-02-15"
+            percentage: 25
+          - date: "2026-03-01"
+            percentage: 50
+          - date: "2026-03-15"
+            percentage: 100
+      
+      neural_v3_model:
+        description: "Rollout of v3 neural model"
+        schedule:
+          - date: "2026-02-01"
+            percentage: 5
+            environments: [staging]
+          - date: "2026-02-15"
+            percentage: 10
+            environments: [production]
+          - date: "2026-03-01"
+            percentage: 50
+          - date: "2026-04-01"
+            percentage: 100

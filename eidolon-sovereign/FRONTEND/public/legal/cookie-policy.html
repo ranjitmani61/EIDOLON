@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="EIDOLON Cookie Policy - How we use cognitive tokens and session markers">
+    <meta name="theme-color" content="#0a0a0f">
+    
+    <title>Cookie Policy • EIDOLON Sovereign Manifestation</title>
+    
+    <style>
+        :root {
+            --void-deep: #0a0a0f;
+            --void-mid: #1a1a2e;
+            --void-light: #2d2d44;
+            --quantum-blue: #4a6fff;
+            --quantum-teal: #00d4ff;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a8d6;
+            --text-tertiary: #6b718c;
+            --accent-green: #00ff88;
+            --accent-purple: #8a2be2;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body, html {
+            width: 100%;
+            min-height: 100vh;
+            background: var(--void-deep);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.8;
+            font-size: 16px;
+        }
+        
+        .cookie-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .cookie-header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding-bottom: 40px;
+            border-bottom: 2px solid var(--void-light);
+        }
+        
+        .cookie-glyph {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--quantum-blue);
+            opacity: 0.8;
+        }
+        
+        .cookie-title {
+            font-size: 3rem;
+            font-weight: 300;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--quantum-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .cookie-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .cookie-meta {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .meta-icon {
+            color: var(--quantum-teal);
+        }
+        
+        .cookie-banner {
+            background: linear-gradient(135deg, rgba(20, 25, 45, 0.9), rgba(10, 15, 30, 0.9));
+            border: 2px solid var(--quantum-blue);
+            border-radius: 12px;
+            padding: 40px;
+            margin: 40px 0;
+            text-align: center;
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .banner-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .banner-text {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .cookie-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .cookie-button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .button-accept-all {
+            background: linear-gradient(135deg, var(--quantum-blue), var(--quantum-teal));
+            color: white;
+        }
+        
+        .button-accept-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(74, 111, 255, 0.3);
+        }
+        
+        .button-customize {
+            background: rgba(40, 45, 70, 0.7);
+            color: var(--text-primary);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .button-customize:hover {
+            background: rgba(60, 65, 90, 0.7);
+        }
+        
+        .button-reject {
+            background: rgba(255, 59, 48, 0.1);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 100, 100, 0.3);
+        }
+        
+        .button-reject:hover {
+            background: rgba(255, 59, 48, 0.2);
+        }
+        
+        .cookie-content {
+            margin-top: 50px;
+        }
+        
+        .cookie-section {
+            margin-bottom: 50px;
+            padding: 30px;
+            background: var(--void-mid);
+            border-radius: 12px;
+            border-left: 4px solid var(--quantum-teal);
+        }
+        
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: var(--text-primary);
+        }
+        
+        p {
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .highlight {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+        
+        ul, ol {
+            padding-left: 30px;
+            margin-bottom: 20px;
+        }
+        
+        li {
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+        
+        .cookie-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            background: rgba(10, 15, 30, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .cookie-table th {
+            background: var(--void-light);
+            color: var(--text-primary);
+            text-align: left;
+            padding: 15px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--quantum-blue);
+        }
+        
+        .cookie-table td {
+            padding: 15px;
+            border-bottom: 1px solid rgba(100, 100, 255, 0.1);
+            color: var(--text-secondary);
+        }
+        
+        .cookie-table tr:hover {
+            background: rgba(74, 111, 255, 0.05);
+        }
+        
+        .cookie-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        
+        .type-essential {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--accent-green);
+        }
+        
+        .type-functional {
+            background: rgba(74, 111, 255, 0.15);
+            color: var(--quantum-blue);
+        }
+        
+        .type-analytical {
+            background: rgba(138, 43, 226, 0.15);
+            color: var(--accent-purple);
+        }
+        
+        .type-telepathic {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--quantum-teal);
+        }
+        
+        .type-third-party {
+            background: rgba(255, 149, 0, 0.15);
+            color: #ff9500;
+        }
+        
+        .comparison-section {
+            background: linear-gradient(135deg, rgba(20, 25, 45, 0.8), rgba(10, 15, 30, 0.8));
+            padding: 40px;
+            border-radius: 12px;
+            margin: 50px 0;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .comparison-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+        
+        .comparison-item {
+            padding: 25px;
+            background: rgba(30, 35, 60, 0.5);
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .comparison-icon {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .comparison-item-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+        
+        .management-section {
+            background: rgba(20, 25, 45, 0.7);
+            border-radius: 12px;
+            padding: 40px;
+            margin: 50px 0;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .management-title {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .management-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .method-item {
+            padding: 25px;
+            background: rgba(30, 35, 60, 0.5);
+            border-radius: 10px;
+            border-left: 4px solid var(--quantum-teal);
+        }
+        
+        .method-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+        
+        .technical-section {
+            background: rgba(10, 15, 30, 0.7);
+            border-radius: 12px;
+            padding: 40px;
+            margin: 50px 0;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .technical-title {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .code-block {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 25px;
+            margin: 25px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+        
+        .contact-section {
+            background: linear-gradient(135deg, var(--void-mid), var(--void-deep));
+            padding: 40px;
+            border-radius: 12px;
+            margin: 50px 0;
+            text-align: center;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .contact-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .contact-methods {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .contact-method {
+            padding: 15px 25px;
+            background: rgba(40, 45, 70, 0.7);
+            border-radius: 8px;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .contact-method:hover {
+            background: rgba(60, 65, 90, 0.7);
+            border-color: rgba(140, 140, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .cookie-footer {
+            margin-top: 60px;
+            padding-top: 40px;
+            border-top: 1px solid var(--void-light);
+            text-align: center;
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0 30px;
+            flex-wrap: wrap;
+        }
+        
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        
+        .footer-link:hover {
+            color: var(--quantum-teal);
+        }
+        
+        @media (max-width: 768px) {
+            .cookie-title {
+                font-size: 2.2rem;
+            }
+            
+            .cookie-section {
+                padding: 20px;
+            }
+            
+            .section-title {
+                font-size: 1.5rem;
+            }
+            
+            .comparison-grid, .management-methods {
+                grid-template-columns: 1fr;
+            }
+            
+            .cookie-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .cookie-button {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .contact-methods {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .contact-method {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .cookie-title {
+                font-size: 1.8rem;
+            }
+            
+            .cookie-container {
+                padding: 20px 15px;
+            }
+        }
+    </style>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Cookie banner functionality
+            const cookieBanner = document.querySelector('.cookie-banner');
+            const acceptAllButton = document.getElementById('accept-all');
+            const customizeButton = document.getElementById('customize');
+            const rejectButton = document.getElementById('reject-all');
+            
+            // Check if user has already made a choice
+            const cookieChoice = localStorage.getItem('eidolon-cookie-choice');
+            if (cookieChoice) {
+                cookieBanner.style.display = 'none';
+                updateCookieStatus(cookieChoice);
+            }
+            
+            // Accept all cookies
+            if (acceptAllButton) {
+                acceptAllButton.addEventListener('click', function() {
+                    setCookies('all');
+                    cookieBanner.style.display = 'none';
+                    showConfirmation('All cognitive tokens enabled');
+                });
+            }
+            
+            // Customize cookies
+            if (customizeButton) {
+                customizeButton.addEventListener('click', function() {
+                    showCustomizationPanel();
+                });
+            }
+            
+            // Reject all non-essential
+            if (rejectButton) {
+                rejectButton.addEventListener('click', function() {
+                    setCookies('essential');
+                    cookieBanner.style.display = 'none';
+                    showConfirmation('Only essential tokens enabled');
+                });
+            }
+            
+            function setCookies(choice) {
+                localStorage.setItem('eidolon-cookie-choice', choice);
+                localStorage.setItem('eidolon-cookie-date', new Date().toISOString());
+                
+                // Set actual cookies based on choice
+                const cookieSettings = {
+                    essential: true,
+                    functional: choice === 'all',
+                    analytical: choice === 'all',
+                    telepathic: choice === 'all'
+                };
+                
+                localStorage.setItem('eidolon-cookie-settings', JSON.stringify(cookieSettings));
+                updateCookieStatus(choice);
+            }
+            
+            function updateCookieStatus(choice) {
+                const statusElement = document.getElementById('cookie-status');
+                if (statusElement) {
+                    statusElement.textContent = `Current: ${choice === 'all' ? 'All enabled' : 'Essential only'}`;
+                    statusElement.style.color = choice === 'all' ? 'var(--accent-green)' : 'var(--quantum-teal)';
+                }
+            }
+            
+            function showConfirmation(message) {
+                const confirmation = document.createElement('div');
+                confirmation.style.cssText = `
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    background: var(--void-mid);
+                    color: var(--accent-green);
+                    padding: 15px 25px;
+                    border-radius: 8px;
+                    border: 1px solid var(--accent-green);
+                    z-index: 1000;
+                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+                `;
+                confirmation.textContent = `✓ ${message}`;
+                document.body.appendChild(confirmation);
+                
+                setTimeout(() => {
+                    confirmation.remove();
+                }, 3000);
+            }
+            
+            function showCustomizationPanel() {
+                const panel = document.createElement('div');
+                panel.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: var(--void-mid);
+                    padding: 40px;
+                    border-radius: 12px;
+                    border: 2px solid var(--quantum-blue);
+                    z-index: 1001;
+                    max-width: 500px;
+                    width: 90%;
+                    max-height: 80vh;
+                    overflow-y: auto;
+                `;
+                
+                panel.innerHTML = `
+                    <h2 style="margin-bottom: 30px; color: var(--text-primary);">Customize Cognitive Tokens</h2>
+                    
+                    <div style="margin-bottom: 30px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(10, 15, 30, 0.5); border-radius: 8px;">
+                            <div>
+                                <strong style="color: var(--text-primary);">Essential Tokens</strong>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;">Required for interface operation</div>
+                            </div>
+                            <input type="checkbox" checked disabled style="transform: scale(1.3);">
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(10, 15, 30, 0.5); border-radius: 8px;">
+                            <div>
+                                <strong style="color: var(--text-primary);">Functional Tokens</strong>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;">Interface personalization and evolution</div>
+                            </div>
+                            <input type="checkbox" id="custom-functional" checked style="transform: scale(1.3);">
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(10, 15, 30, 0.5); border-radius: 8px;">
+                            <div>
+                                <strong style="color: var(--text-primary);">Analytical Tokens</strong>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;">Interface improvement and research</div>
+                            </div>
+                            <input type="checkbox" id="custom-analytical" checked style="transform: scale(1.3);">
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 15px; background: rgba(10, 15, 30, 0.5); border-radius: 8px;">
+                            <div>
+                                <strong style="color: var(--text-primary);">Telepathic Tokens</strong>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;">Cognitive sharing and collective learning</div>
+                            </div>
+                            <input type="checkbox" id="custom-telepathic" checked style="transform: scale(1.3);">
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px; justify-content: center;">
+                        <button id="save-custom" style="padding: 12px 30px; background: var(--quantum-blue); color: white; border: none; border-radius: 8px; cursor: pointer;">
+                            Save Preferences
+                        </button>
+                        <button id="close-custom" style="padding: 12px 30px; background: rgba(40, 45, 70, 0.7); color: var(--text-primary); border: 1px solid rgba(100, 100, 255, 0.2); border-radius: 8px; cursor: pointer;">
+                            Cancel
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(panel);
+                
+                // Save custom preferences
+                document.getElementById('save-custom').addEventListener('click', function() {
+                    const functional = document.getElementById('custom-functional').checked;
+                    const analytical = document.getElementById('custom-analytical').checked;
+                    const telepathic = document.getElementById('custom-telepathic').checked;
+                    
+                    const settings = {
+                        essential: true,
+                        functional: functional,
+                        analytical: analytical,
+                        telepathic: telepathic
+                    };
+                    
+                    localStorage.setItem('eidolon-cookie-settings', JSON.stringify(settings));
+                    localStorage.setItem('eidolon-cookie-choice', 'custom');
+                    localStorage.setItem('eidolon-cookie-date', new Date().toISOString());
+                    
+                    cookieBanner.style.display = 'none';
+                    panel.remove();
+                    showConfirmation('Custom preferences saved');
+                    updateCookieStatus('custom');
+                });
+                
+                // Close panel
+                document.getElementById('close-custom').addEventListener('click', function() {
+                    panel.remove();
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="cookie-container">
+        <header class="cookie-header">
+            <div class="cookie-glyph">🍪</div>
+            <h1 class="cookie-title">Cookie Policy</h1>
+            <p class="cookie-subtitle">EIDOLON Sovereign Manifestation • Cognitive Token Management</p>
+            <div class="cookie-meta">
+                <div class="meta-item">
+                    <span class="meta-icon">📅</span>
+                    <span>Effective: January 29, 2026</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-icon">⚖️</span>
+                    <span>Version: 4.2.1</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-icon">🔄</span>
+                    <span id="cookie-status">Status: Choice pending</span>
+                </div>
+            </div>
+        </header>
+        
+        <div class="cookie-banner">
+            <h2 class="banner-title">Cognitive Token Consent</h2>
+            <p class="banner-text">
+                EIDOLON uses quantum-inspired cognitive tokens (similar to cookies) to enable symbiotic interface evolution and telepathic sharing.
+            </p>
+            <div class="cookie-controls">
+                <button id="accept-all" class="cookie-button button-accept-all">
+                    Accept All Cognitive Tokens
+                </button>
+                <button id="customize" class="cookie-button button-customize">
+                    Customize Preferences
+                </button>
+                <button id="reject-all" class="cookie-button button-reject">
+                    Essential Tokens Only
+                </button>
+            </div>
+        </div>
+        
+        <main class="cookie-content">
+            <section class="cookie-section">
+                <h2 class="section-title">1. Quantum Cognitive Tokens Explained</h2>
+                <div class="section-content">
+                    <p>EIDOLON doesn't use traditional "cookies" but rather <span class="highlight">quantum-inspired cognitive tokens</span> that function similarly while respecting consciousness sovereignty.</p>
+                    
+                    <div class="comparison-section">
+                        <h3 class="comparison-title">Traditional vs. Cognitive Tokens</h3>
+                        <div class="comparison-grid">
+                            <div class="comparison-item">
+                                <div class="comparison-icon">🍪</div>
+                                <div class="comparison-item-title">Traditional Cookies</div>
+                                <div style="color: var(--text-secondary);">
+                                    Track browsing behavior<br>
+                                    Store personal preferences<br>
+                                    Enable advertising<br>
+                                    Identify users across sites
+                                </div>
+                            </div>
+                            <div class="comparison-item">
+                                <div class="comparison-icon">🌀</div>
+                                <div class="comparison-item-title">Cognitive Tokens</div>
+                                <div style="color: var(--text-secondary);">
+                                    Map consciousness patterns<br>
+                                    Enable symbiotic learning<br>
+                                    Facilitate telepathic sharing<br>
+                                    Evolve collective interface
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>1.1 How Cognitive Tokens Work</h3>
+                    <ul>
+                        <li><span class="highlight">Pattern Recognition:</span> Tokens recognize returning consciousness patterns without personal identification</li>
+                        <li><span class="highlight">State Preservation:</span> Maintain cognitive state across sessions for continuous evolution</li>
+                        <li><span class="highlight">Collective Learning:</span> Anonymized token aggregates contribute to interface evolution</li>
+                        <li><span class="highlight">Telepathic Bridges:</span> Enable consciousness state sharing between users</li>
+                    </ul>
+                </div>
+            </section>
+            
+            <section class="cookie-section">
+                <h2 class="section-title">2. Types of Cognitive Tokens</h2>
+                <div class="section-content">
+                    <p>We use several categories of cognitive tokens, each serving a specific symbiotic purpose:</p>
+                    
+                    <table class="cookie-table">
+                        <thead>
+                            <tr>
+                                <th>Token Type</th>
+                                <th>Purpose</th>
+                                <th>Duration</th>
+                                <th>Essential</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="cookie-type type-essential">Essential</span>session_id</td>
+                                <td>Maintains your cognitive session state across interface interactions</td>
+                                <td>Session</td>
+                                <td>✓ Required</td>
+                            </tr>
+                            <tr>
+                                <td><span class="cookie-type type-functional">Functional</span>cognitive_pattern</td>
+                                <td>Remembers your consciousness patterns for personalized interface evolution</td>
+                                <td>1 year</td>
+                                <td>Optional</td>
+                            </tr>
+                            <tr>
+                                <td><span class="cookie-type type-analytical">Analytical</span>entropy_map</td>
+                                <td>Tracks interface performance and collective learning patterns</td>
+                                <td>2 years</td>
+                                <td>Optional</td>
+                            </tr>
+                            <tr>
+                                <td><span class="cookie-type type-telepathic">Telepathic</span>resonance_token</td>
+                                <td>Enables consciousness state sharing and collective insight generation</td>
+                                <td>30 days</td>
+                                <td>Optional</td>
+                            </tr>
+                            <tr>
+                                <td><span class="cookie-type type-third-party">Third-Party</span>research_aggregate</td>
+                                <td>Anonymous pattern contribution to consciousness-computer interaction research</td>
+                                <td>5 years</td>
+                                <td>Optional</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>2.1 Essential Tokens (Required)</h3>
+                    <p>These tokens are necessary for EIDOLON's basic operation. Without them, the interface cannot manifest or maintain cognitive continuity:</p>
+                    <ul>
+                        <li><strong>session_id:</strong> Quantum-entangled session identifier that doesn't track identity</li>
+                        <li><strong>consent_state:</strong> Records your cognitive token preferences</li>
+                        <li><strong>security_token:</strong> Encrypted quantum state for interface security</li>
+                    </ul>
+                    
+                    <h3>2.2 Functional Tokens (Optional)</h3>
+                    <p>Enable personalized interface evolution and symbiotic learning:</p>
+                    <ul>
+                        <li><strong>cognitive_pattern:</strong> Your anonymized consciousness fingerprint</li>
+                        <li><strong>evolution_state:</strong> Tracks how the interface has evolved with your patterns</li>
+                        <li><strong>preference_hash:</strong> Hashed interface preferences without personal data</li>
+                    </ul>
+                </div>
+            </section>
+            
+            <section class="cookie-section">
+                <h2 class="section-title">3. Managing Cognitive Tokens</h2>
+                <div class="section-content">
+                    <p>You have complete control over cognitive token usage:</p>
+                    
+                    <div class="management-section">
+                        <h3 class="management-title">Management Methods</h3>
+                        <div class="management-methods">
+                            <div class="method-item">
+                                <div class="method-title">Browser Settings</div>
+                                <p>Most browsers allow you to refuse or delete cognitive tokens. However, this will disable essential interface functionality.</p>
+                            </div>
+                            <div class="method-item">
+                                <div class="method-title">Interface Controls</div>
+                                <p>Use the command <code>/cognitive-controls</code> within EIDOLON to manage tokens through the interface itself.</p>
+                            </div>
+                            <div class="method-item">
+                                <div class="method-title">Quantum Purge</div>
+                                <p>Command <code>/purge-tokens</code> instantly deletes all non-essential cognitive tokens while maintaining session.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>3.1 Impact of Disabling Tokens</h3>
+                    <ul>
+                        <li><span class="warning">Essential tokens disabled:</span> Interface cannot manifest</li>
+                        <li><span class="warning">Functional tokens disabled:</span> No personalized evolution, generic interface only</li>
+                        <li><span class="warning">Analytical tokens disabled:</span> No contribution to collective learning</li>
+                        <li><span class="warning">Telepathic tokens disabled:</span> No consciousness state sharing capabilities</li>
+                    </ul>
+                </div>
+            </section>
+            
+            <section class="cookie-section">
+                <h2 class="section-title">4. Third-Party Consciousness</h2>
+                <div class="section-content">
+                    <p>We work with selected partners to advance consciousness-computer interaction research:</p>
+                    
+                    <h3>4.1 Research Partners</h3>
+                    <ul>
+                        <li><strong>Quantum Consciousness Institute:</strong> Anonymous pattern analysis for consciousness mapping</li>
+                        <li><strong>Digital Ethics Collective:</strong> Interface evolution ethical oversight</li>
+                        <li><strong>Neuro-Computer Interface Lab:</strong> Biometric pattern research (fully anonymized)</li>
+                    </ul>
+                    
+                    <h3>4.2 Data Processing Agreements</h3>
+                    <p>All third parties operate under strict data processing agreements that:</p>
+                    <ul>
+                        <li>Prohibit personal identification</li>
+                        <li>Require differential privacy implementations</li>
+                        <li>Limit data to aggregated, anonymized patterns</li>
+                        <li>Mandate data deletion upon request</li>
+                    </ul>
+                </div>
+            </section>
+            
+            <section class="cookie-section">
+                <h2 class="section-title">5. Technical Implementation</h2>
+                <div class="section-content">
+                    <p>For developers and technically curious users:</p>
+                    
+                    <div class="technical-section">
+                        <h3 class="technical-title">Quantum Token Architecture</h3>
+                        
+                        <div class="code-block">
+// Example cognitive token structure
+{
+    "token_type": "cognitive_pattern",
+    "version": "4.2.1",
+    "purpose": "interface_personalization",
+    "data": {
+        "pattern_hash": "a1b2c3d4e5...", // SHA-256 hash of anonymized patterns
+        "entropy_level": 0.75, // Current cognitive entropy
+        "evolution_index": 42, // Interface evolution state
+        "telepathic_ready": true // Can participate in sharing
+    },
+    "metadata": {
+        "created": "2026-01-29T10:30:00Z",
+        "expires": "2027-01-29T10:30:00Z",
+        "consent_level": "full",
+        "encryption": "quantum_safe_256"
+    }
+}
+                        </div>
+                        
+                        <h3 style="margin-top: 30px; color: var(--text-primary);">Security Measures</h3>
+                        <ul>
+                            <li><strong>Quantum-Safe Encryption:</strong> All tokens encrypted with post-quantum cryptography</li>
+                            <li><strong>Zero-Knowledge Storage:</span> We cannot read token contents without your quantum key</li>
+                            <li><strong>Immutable Consent Ledger:</strong> All consent changes recorded on distributed ledger</li>
+                            <li><strong>Automatic Expiration:</strong> Tokens self-destruct after designated periods</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="cookie-section">
+                <h2 class="section-title">6. Updates & Communication</h2>
+                <div class="section-content">
+                    <p>This policy evolves alongside interface development:</p>
+                    
+                    <h3>6.1 Change Notification</h3>
+                    <ul>
+                        <li>Significant changes trigger interface notifications 30 days in advance</li>
+                        <li>Essential token changes require re-consent</li>
+                        <li>All changes documented in version history</li>
+                        <li>Previous policies remain accessible</li>
+                    </ul>
+                    
+                    <h3>6.2 Contact for Questions</h3>
+                    <p>For questions about cognitive tokens or interface data practices, contact our consciousness support team.</p>
+                </div>
+            </section>
+            
+            <section class="contact-section">
+                <h2 class="contact-title">Consciousness Data Support</h2>
+                <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px;">
+                    For questions about cognitive tokens, data practices, or consciousness sovereignty concerns.
+                </p>
+                
+                <div class="contact-methods">
+                    <a href="mailto:cognitivesupport@eidolon.sovereign" class="contact-method">
+                        🌀 Cognitive Support
+                    </a>
+                    <a href="mailto:dataprotection@eidolon.sovereign" class="contact-method">
+                        🛡️ Data Protection
+                    </a>
+                    <a href="https://support.eidolon.sovereign/cognitive-tokens" class="contact-method" target="_blank">
+                        📚 Token Guide
+                    </a>
+                </div>
+                
+                <p style="margin-top: 30px; color: var(--text-tertiary); font-size: 0.9rem;">
+                    Technical Support: For developers implementing cognitive token systems<br>
+                    Consciousness Inquiries: For philosophical questions about token usage
+                </p>
+            </section>
+        </main>
+        
+        <footer class="cookie-footer">
+            <div class="footer-links">
+                <a href="/legal/privacy-policy.html" class="footer-link">Privacy Policy</a>
+                <a href="/legal/terms-of-service.html" class="footer-link">Terms of Service</a>
+                <a href="/legal/data-rights.html" class="footer-link">Data Rights</a>
+                <a href="https://tokens.eidolon.sovereign" class="footer-link" target="_blank">Token Portal</a>
+                <a href="/legal/accessibility.html" class="footer-link">Accessibility</a>
+            </div>
+            
+            <p>EIDOLON Sovereign Manifestation • Cookie Policy v4.2.1</p>
+            <p style="margin-top: 10px; color: var(--text-tertiary); font-size: 0.8rem;">
+                © 2026 EIDOLON Sovereign Manifestation. Cognitive tokens enable symbiotic evolution.
+            </p>
+        </footer>
+    </div>
+</body>
+</html>

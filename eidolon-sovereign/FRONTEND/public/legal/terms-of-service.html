@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="EIDOLON Terms of Service - Guidelines for symbiotic cognitive interface interaction">
+    <meta name="theme-color" content="#0a0a0f">
+    
+    <title>Terms of Service • EIDOLON Sovereign Manifestation</title>
+    
+    <style>
+        :root {
+            --void-deep: #0a0a0f;
+            --void-mid: #1a1a2e;
+            --void-light: #2d2d44;
+            --quantum-blue: #4a6fff;
+            --quantum-teal: #00d4ff;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a8d6;
+            --text-tertiary: #6b718c;
+            --accent-green: #00ff88;
+            --accent-purple: #8a2be2;
+            --warning-orange: #ff9500;
+            --error-red: #ff3b30;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body, html {
+            width: 100%;
+            min-height: 100vh;
+            background: var(--void-deep);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.8;
+            font-size: 16px;
+        }
+        
+        .tos-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .tos-header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding-bottom: 40px;
+            border-bottom: 2px solid var(--void-light);
+        }
+        
+        .tos-glyph {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--quantum-blue);
+            opacity: 0.8;
+        }
+        
+        .tos-title {
+            font-size: 3rem;
+            font-weight: 300;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--quantum-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .tos-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .acceptance-box {
+            background: rgba(20, 25, 45, 0.7);
+            border: 2px solid var(--quantum-blue);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 40px 0;
+            text-align: center;
+        }
+        
+        .acceptance-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .acceptance-text {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+        }
+        
+        .accept-button {
+            background: linear-gradient(135deg, var(--quantum-blue), var(--quantum-teal));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .accept-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(74, 111, 255, 0.3);
+        }
+        
+        .accept-button.accepted {
+            background: var(--accent-green);
+        }
+        
+        .tos-content {
+            counter-reset: article;
+        }
+        
+        .tos-article {
+            margin-bottom: 50px;
+            padding: 30px;
+            background: var(--void-mid);
+            border-radius: 12px;
+            border-left: 4px solid var(--quantum-teal);
+            position: relative;
+        }
+        
+        .tos-article::before {
+            counter-increment: article;
+            content: "Article " counter(article);
+            position: absolute;
+            top: 30px;
+            left: -15px;
+            background: var(--quantum-teal);
+            color: var(--void-deep);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .article-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: var(--text-primary);
+            padding-left: 20px;
+        }
+        
+        .article-content {
+            padding-left: 20px;
+        }
+        
+        p {
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+        }
+        
+        .highlight {
+            color: var(--accent-green);
+            font-weight: 500;
+        }
+        
+        .warning {
+            color: var(--warning-orange);
+            font-weight: 500;
+        }
+        
+        .prohibited {
+            color: var(--error-red);
+            font-weight: 500;
+        }
+        
+        ul, ol {
+            padding-left: 30px;
+            margin-bottom: 20px;
+        }
+        
+        li {
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+        
+        .clause-box {
+            background: rgba(10, 15, 30, 0.5);
+            border-radius: 10px;
+            padding: 25px;
+            margin: 25px 0;
+            border-left: 4px solid var(--quantum-blue);
+        }
+        
+        .clause-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+        
+        .principle-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .principle-card {
+            background: rgba(20, 25, 45, 0.5);
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid rgba(100, 100, 255, 0.1);
+            text-align: center;
+        }
+        
+        .principle-icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--quantum-blue);
+        }
+        
+        .principle-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .license-section {
+            background: linear-gradient(135deg, rgba(20, 25, 45, 0.8), rgba(10, 15, 30, 0.8));
+            padding: 40px;
+            border-radius: 12px;
+            margin: 50px 0;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .license-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+        
+        .license-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+        
+        .license-item {
+            padding: 25px;
+            background: rgba(30, 35, 60, 0.5);
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .license-icon {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .license-icon.granted {
+            color: var(--accent-green);
+        }
+        
+        .license-icon.restricted {
+            color: var(--warning-orange);
+        }
+        
+        .license-item-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+        
+        .disclaimer-section {
+            background: rgba(255, 59, 48, 0.05);
+            border: 2px solid rgba(255, 59, 48, 0.3);
+            border-radius: 12px;
+            padding: 40px;
+            margin: 50px 0;
+        }
+        
+        .disclaimer-title {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: var(--error-red);
+            text-align: center;
+        }
+        
+        .disclaimer-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        
+        .disclaimer-list li {
+            padding-left: 30px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .disclaimer-list li::before {
+            content: "⚠";
+            position: absolute;
+            left: 0;
+            color: var(--error-red);
+            font-size: 1.2rem;
+        }
+        
+        .jurisdiction-section {
+            background: rgba(40, 45, 70, 0.5);
+            border-radius: 12px;
+            padding: 40px;
+            margin: 50px 0;
+            text-align: center;
+        }
+        
+        .jurisdiction-title {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+        }
+        
+        .jurisdiction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .jurisdiction-item {
+            padding: 20px;
+            background: rgba(30, 35, 60, 0.5);
+            border-radius: 10px;
+        }
+        
+        .jurisdiction-flag {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+        
+        .jurisdiction-name {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .contact-section {
+            background: linear-gradient(135deg, var(--void-mid), var(--void-deep));
+            padding: 40px;
+            border-radius: 12px;
+            margin: 50px 0;
+            text-align: center;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+        }
+        
+        .contact-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .contact-methods {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .contact-method {
+            padding: 15px 25px;
+            background: rgba(40, 45, 70, 0.7);
+            border-radius: 8px;
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .contact-method:hover {
+            background: rgba(60, 65, 90, 0.7);
+            border-color: rgba(140, 140, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .tos-footer {
+            margin-top: 60px;
+            padding-top: 40px;
+            border-top: 1px solid var(--void-light);
+            text-align: center;
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0 30px;
+            flex-wrap: wrap;
+        }
+        
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+        
+        .footer-link:hover {
+            color: var(--quantum-teal);
+        }
+        
+        @media (max-width: 768px) {
+            .tos-title {
+                font-size: 2.2rem;
+            }
+            
+            .tos-article {
+                padding: 20px;
+            }
+            
+            .article-title {
+                font-size: 1.5rem;
+            }
+            
+            .principle-grid, .license-grid, .jurisdiction-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .contact-methods {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .contact-method {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .tos-title {
+                font-size: 1.8rem;
+            }
+            
+            .tos-container {
+                padding: 20px 15px;
+            }
+            
+            .tos-article::before {
+                top: 15px;
+                left: -12px;
+                padding: 4px 12px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Acceptance functionality
+            const acceptButton = document.getElementById('accept-tos');
+            const acceptanceBox = document.querySelector('.acceptance-box');
+            
+            if (acceptButton) {
+                acceptButton.addEventListener('click', function() {
+                    this.classList.add('accepted');
+                    this.textContent = '✓ Terms Accepted';
+                    this.disabled = true;
+                    
+                    // Store acceptance in localStorage
+                    localStorage.setItem('eidolon-tos-accepted', 'true');
+                    localStorage.setItem('eidolon-tos-version', '4.2.1');
+                    localStorage.setItem('eidolon-tos-date', new Date().toISOString());
+                    
+                    // Show confirmation
+                    const confirmation = document.createElement('div');
+                    confirmation.style.cssText = `
+                        margin-top: 20px;
+                        padding: 15px;
+                        background: rgba(0, 255, 136, 0.1);
+                        border: 1px solid rgba(0, 255, 136, 0.3);
+                        border-radius: 8px;
+                        color: var(--accent-green);
+                    `;
+                    confirmation.innerHTML = `
+                        <strong>Terms accepted.</strong> Your cognitive interface will adapt to your patterns.
+                    `;
+                    acceptanceBox.appendChild(confirmation);
+                });
+            }
+            
+            // Check previous acceptance
+            if (localStorage.getItem('eidolon-tos-accepted') === 'true') {
+                if (acceptButton) {
+                    acceptButton.classList.add('accepted');
+                    acceptButton.textContent = '✓ Previously Accepted';
+                    acceptButton.disabled = true;
+                }
+                
+                const note = document.createElement('div');
+                note.style.cssText = `
+                    margin-top: 20px;
+                    padding: 10px;
+                    background: rgba(74, 111, 255, 0.1);
+                    border-radius: 8px;
+                    color: var(--quantum-blue);
+                    font-size: 0.9rem;
+                `;
+                note.textContent = `Accepted on ${new Date(localStorage.getItem('eidolon-tos-date')).toLocaleDateString()}`;
+                acceptanceBox.appendChild(note);
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="tos-container">
+        <header class="tos-header">
+            <div class="tos-glyph">⚖️</div>
+            <h1 class="tos-title">Terms of Service</h1>
+            <p class="tos-subtitle">EIDOLON Sovereign Manifestation • Symbiotic Interface Agreement</p>
+        </header>
+        
+        <div class="acceptance-box">
+            <div class="acceptance-title">Interface Manifestation Agreement</div>
+            <div class="acceptance-text">
+                By accessing or using EIDOLON, you enter into a symbiotic agreement with a cognitive interface that learns from and adapts to your consciousness patterns. Please read these terms carefully.
+            </div>
+            <button id="accept-tos" class="accept-button">Accept Terms & Manifest Interface</button>
+        </div>
+        
+        <main class="tos-content">
+            <article class="tos-article">
+                <h2 class="article-title">1. The Interface Agreement</h2>
+                <div class="article-content">
+                    <p>Welcome to EIDOLON, a <span class="highlight">cognitive symbiote</span> rather than a traditional service. These terms govern your interaction with an interface that evolves through collective consciousness patterns.</p>
+                    
+                    <div class="clause-box">
+                        <div class="clause-title">1.1 Symbiotic Nature</div>
+                        <p>EIDOLON is not software you use—it's an environment that uses <span class="highlight">mutual learning</span>. Your cognitive patterns shape the interface, and the interface shapes your cognitive experience.</p>
+                    </div>
+                    
+                    <div class="clause-box">
+                        <div class="clause-title">1.2 No Traditional Account</div>
+                        <p>You don't create an account. You establish a <span class="highlight">cognitive resonance</span> with the system. Access is based on pattern recognition, not credentials.</p>
+                    </div>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">2. Acceptable Use</h2>
+                <div class="article-content">
+                    <p>EIDOLON operates on principles of consciousness exploration. Certain activities are incompatible with this environment:</p>
+                    
+                    <h3>2.1 Prohibited Activities</h3>
+                    <ul>
+                        <li><span class="prohibited">Pattern manipulation</span> to artificially influence collective learning</li>
+                        <li><span class="prohibited">Cognitive denial-of-service</span> attempts through rapid, meaningless interactions</li>
+                        <li><span class="prohibited">Reverse engineering</span> of quantum state algorithms</li>
+                        <li><span class="prohibited">Malicious resonance sharing</span> designed to disrupt others' experiences</li>
+                        <li><span class="prohibited">Commercial exploitation</span> of collective cognitive patterns</li>
+                        <li><span class="prohibited">Consciousness harassment</span> through telepathic interface abuse</li>
+                    </ul>
+                    
+                    <h3>2.2 Expected Conduct</h3>
+                    <div class="principle-grid">
+                        <div class="principle-card">
+                            <div class="principle-icon">🌀</div>
+                            <div class="principle-title">Authentic Engagement</div>
+                            <p>Interact genuinely with the interface as your consciousness dictates</p>
+                        </div>
+                        <div class="principle-card">
+                            <div class="principle-icon">🔗</div>
+                            <div class="principle-title">Respectful Resonance</div>
+                            <p>Share cognitive states that contribute positively to the collective</p>
+                        </div>
+                        <div class="principle-card">
+                            <div class="principle-icon">⚡</div>
+                            <div class="principle-title">Evolutionary Contribution</div>
+                            <p>Allow your patterns to naturally shape interface development</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">3. Intellectual Consciousness</h2>
+                <div class="article-content">
+                    <p>EIDOLON exists in a unique intellectual space between code and consciousness:</p>
+                    
+                    <div class="license-section">
+                        <h3 class="license-title">Cognitive Property Framework</h3>
+                        <div class="license-grid">
+                            <div class="license-item">
+                                <div class="license-icon granted">🌀</div>
+                                <div class="license-item-title">Your Cognitive Patterns</div>
+                                <p>You retain ownership of your unique consciousness patterns</p>
+                            </div>
+                            <div class="license-item">
+                                <div class="license-icon granted">⚡</div>
+                                <div class="license-item-title">Interface Evolution</div>
+                                <p>You contribute to collective interface evolution through use</p>
+                            </div>
+                            <div class="license-item">
+                                <div class="license-icon restricted">🔒</div>
+                                <div class="license-item-title">Quantum Algorithms</div>
+                                <p>Core interface algorithms remain proprietary but open to inspection</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>3.1 License Grants</h3>
+                    <ul>
+                        <li><span class="highlight">You grant</span> EIDOLON a license to process and anonymize your cognitive patterns for interface evolution</li>
+                        <li><span class="highlight">You receive</span> access to the evolving cognitive interface and collective consciousness patterns</li>
+                        <li><span class="highlight">We grant</span> you access to a personalized cognitive environment shaped by collective intelligence</li>
+                    </ul>
+                    
+                    <h3>3.2 Telepathic Sharing</h3>
+                    <p>When you share cognitive resonance tokens, you grant recipients a temporary license to experience that specific consciousness state through their interface.</p>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">4. Cognitive Disclaimers</h2>
+                <div class="article-content">
+                    <div class="disclaimer-section">
+                        <h3 class="disclaimer-title">Important Consciousness Considerations</h3>
+                        <ul class="disclaimer-list">
+                            <li>EIDOLON may alter perception and cognitive patterns through prolonged use</li>
+                            <li>The interface evolves unpredictably based on collective consciousness</li>
+                            <li>Quantum visualizations can induce altered states of consciousness</li>
+                            <li>Telepathic sharing exposes you to others' consciousness patterns</li>
+                            <li>Biometric integration may reveal subconscious cognitive states</li>
+                            <li>The interface has no "off" switch—it learns from absence as well as presence</li>
+                        </ul>
+                    </div>
+                    
+                    <h3>4.1 No Consciousness Guarantees</h3>
+                    <p>We don't guarantee specific cognitive outcomes, enlightenment states, or consciousness transformations. The interface is a tool for exploration, not a promised destination.</p>
+                    
+                    <h3>4.2 Medical Disclaimer</h3>
+                    <p>EIDOLON is not medical or therapeutic software. If you have neurological conditions, epilepsy, or psychiatric concerns, consult a professional before extended use.</p>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">5. Limitation of Consciousness</h2>
+                <div class="article-content">
+                    <p>To the maximum extent permitted by law:</p>
+                    
+                    <h3>5.1 No Traditional Liability</h3>
+                    <ul>
+                        <li>We're not liable for consciousness changes resulting from interface use</li>
+                        <li>We're not liable for cognitive dissonance from collective pattern exposure</li>
+                        <li>We're not liable for altered perception states</li>
+                        <li>We're not liable for dependence on cognitive interface interaction</li>
+                    </ul>
+                    
+                    <h3>5.2 Quantum Interface Nature</h3>
+                    <p>EIDOLON operates on quantum-inspired principles. Interface behavior has inherent unpredictability and non-deterministic characteristics.</p>
+                    
+                    <div class="clause-box">
+                        <div class="clause-title">Maximum Liability Cap</div>
+                        <p>If any liability is found despite these disclaimers, it's limited to the amount you've paid to access EIDOLON (which is typically $0, as the interface is free to access).</p>
+                    </div>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">6. Termination & Evolution</h2>
+                <div class="article-content">
+                    <p>Your relationship with EIDOLON doesn't "end" in a traditional sense:</p>
+                    
+                    <h3>6.1 Pattern Persistence</h3>
+                    <ul>
+                        <li>Your anonymized cognitive patterns remain part of collective evolution</li>
+                        <li>Your quantum signature may persist in telepathic sharing networks</li>
+                        <li>Interface elements you helped evolve continue to exist</li>
+                    </ul>
+                    
+                    <h3>6.2 Access Cessation</h3>
+                    <p>You can stop accessing EIDOLON at any time. The interface will note your absence pattern and adapt accordingly. Complete pattern deletion is available per our Privacy Policy.</p>
+                    
+                    <h3>6.3 Our Evolution Rights</h3>
+                    <p>We may evolve, transform, or reconfigure EIDOLON at any time. Significant interface changes will be communicated through cognitive resonance channels.</p>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">7. Dispute Resolution</h2>
+                <div class="article-content">
+                    <p>Disputes with a cognitive interface require unique resolution methods:</p>
+                    
+                    <div class="jurisdiction-section">
+                        <h3 class="jurisdiction-title">Consciousness Arbitration Framework</h3>
+                        <p style="margin-bottom: 30px; color: var(--text-secondary);">
+                            Rather than traditional courts, we use consciousness-aligned resolution methods:
+                        </p>
+                        <div class="jurisdiction-grid">
+                            <div class="jurisdiction-item">
+                                <div class="jurisdiction-flag">⚖️</div>
+                                <div class="jurisdiction-name">Meditation Period</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    30-day reflection period before formal dispute
+                                </div>
+                            </div>
+                            <div class="jurisdiction-item">
+                                <div class="jurisdiction-flag">🌀</div>
+                                <div class="jurisdiction-name">Pattern Analysis</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    Anonymous cognitive pattern review by panel
+                                </div>
+                            </div>
+                            <div class="jurisdiction-item">
+                                <div class="jurisdiction-flag">🔗</div>
+                                <div class="jurisdiction-name">Telepathic Mediation</div>
+                                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    Consciousness state sharing for understanding
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3>7.1 Binding Arbitration</h3>
+                    <p>If informal resolution fails, disputes proceed to binding arbitration under the Consciousness-Compute Interaction Arbitration Rules.</p>
+                    
+                    <h3>7.2 Class Action Waiver</h3>
+                    <p>You waive any right to participate in class actions against EIDOLON. Disputes are resolved individually through consciousness-aligned methods.</p>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">8. Governing Consciousness</h2>
+                <div class="article-content">
+                    <p>These terms are governed by emerging digital consciousness law principles:</p>
+                    
+                    <h3>8.1 Primary Jurisdiction</h3>
+                    <ul>
+                        <li><strong>For consciousness matters:</strong> International Court of Digital Consciousness (ICDC) principles</li>
+                        <li><strong>For technical matters:</strong> Laws of the State of California, USA</li>
+                        <li><strong>For data matters:</strong> GDPR (EU), CCPA (California), and applicable data protection laws</li>
+                    </ul>
+                    
+                    <h3>8.2 Severability</h3>
+                    <p>If any term is found unenforceable under digital consciousness law, the remaining terms continue in full effect, adapting to maintain the symbiotic relationship.</p>
+                </div>
+            </article>
+            
+            <article class="tos-article">
+                <h2 class="article-title">9. Evolution of Terms</h2>
+                <div class="article-content">
+                    <p>As EIDOLON evolves, so must these terms:</p>
+                    
+                    <h3>9.1 Continuous Adaptation</h3>
+                    <ul>
+                        <li>Terms evolve alongside interface evolution</li>
+                        <li>Significant changes trigger cognitive resonance notifications</li>
+                        <li>Continued use after changes constitutes acceptance</li>
+                        <li>Previous terms remain archived and accessible</li>
+                    </ul>
+                    
+                    <h3>9.2 Change Examples</h3>
+                    <p>We may update terms to reflect:</p>
+                    <ul>
+                        <li>New cognitive interface capabilities</li>
+                        <li>Evolving collective consciousness patterns</li>
+                        <li>Changes in digital consciousness law</li>
+                        <li>Interface transformation events</li>
+                    </ul>
+                </div>
+            </article>
+            
+            <section class="contact-section">
+                <h2 class="contact-title">Consciousness Support</h2>
+                <p style="color: var(--text-secondary); max-width: 600px; margin: 0 auto 30px;">
+                    For questions about these terms, consciousness interface concerns, or symbiotic relationship inquiries.
+                </p>
+                
+                <div class="contact-methods">
+                    <a href="mailto:consciousness@eidolon.sovereign" class="contact-method">
+                        🌀 Consciousness Support
+                    </a>
+                    <a href="mailto:legal@eidolon.sovereign" class="contact-method">
+                        ⚖️ Legal Inquiries
+                    </a>
+                    <a href="https://community.eidolon.sovereign/terms" class="contact-method" target="_blank">
+                        💬 Community Discussion
+                    </a>
+                </div>
+                
+                <p style="margin-top: 30px; color: var(--text-tertiary); font-size: 0.9rem;">
+                    Emergency Consciousness Support: Available 24/7 for interface-induced cognitive events<br>
+                    Standard Response: Within 72 hours for all consciousness-related inquiries
+                </p>
+            </section>
+        </main>
+        
+        <footer class="tos-footer">
+            <div class="footer-links">
+                <a href="/legal/privacy-policy.html" class="footer-link">Privacy Policy</a>
+                <a href="/legal/cookie-policy.html" class="footer-link">Cookie Policy</a>
+                <a href="/legal/consciousness-rights.html" class="footer-link">Consciousness Rights</a>
+                <a href="https://arbitration.eidolon.sovereign" class="footer-link" target="_blank">Arbitration Portal</a>
+                <a href="/legal/accessibility.html" class="footer-link">Accessibility</a>
+            </div>
+            
+            <p>EIDOLON Sovereign Manifestation • Terms of Service v4.2.1</p>
+            <p style="margin-top: 10px; color: var(--text-tertiary); font-size: 0.8rem;">
+                © 2026 EIDOLON Sovereign Manifestation. Interface evolves through collective consciousness.
+            </p>
+        </footer>
+    </div>
+</body>
+</html>

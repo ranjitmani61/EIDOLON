@@ -1,0 +1,158 @@
+# EIDOLON SOVEREIGN - Environment Configuration
+# Kubernetes ConfigMap for environment-specific settings
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-environment-config
+  namespace: eidolon-production
+  labels:
+    app: eidolon
+    component: config
+data:
+  # Application Settings
+  APP_ENV: "production"
+  APP_NAME: "EIDOLON SOVEREIGN"
+  APP_VERSION: "2.1.0"
+  LOG_LEVEL: "INFO"
+  DEBUG: "false"
+  
+  # API Configuration
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  API_WORKERS: "4"
+  API_TIMEOUT: "30"
+  API_MAX_REQUESTS: "10000"
+  API_MAX_REQUESTS_JITTER: "1000"
+  
+  # WebSocket Configuration
+  WS_HOST: "0.0.0.0"
+  WS_PORT: "8001"
+  WS_MAX_CONNECTIONS: "10000"
+  WS_HEARTBEAT_INTERVAL: "30"
+  WS_CONNECTION_TIMEOUT: "60"
+  
+  # CORS Configuration
+  CORS_ORIGINS: "https://eidolon.io,https://www.eidolon.io,https://app.eidolon.io"
+  CORS_METHODS: "GET,POST,PUT,DELETE,OPTIONS"
+  CORS_HEADERS: "Authorization,Content-Type,X-Request-ID"
+  CORS_CREDENTIALS: "true"
+  CORS_MAX_AGE: "86400"
+  
+  # Database Configuration
+  DB_POOL_SIZE: "20"
+  DB_MAX_OVERFLOW: "30"
+  DB_POOL_TIMEOUT: "30"
+  DB_POOL_RECYCLE: "1800"
+  DB_ECHO: "false"
+  
+  # Redis Configuration
+  REDIS_MAX_CONNECTIONS: "50"
+  REDIS_SOCKET_TIMEOUT: "5"
+  REDIS_SOCKET_CONNECT_TIMEOUT: "5"
+  REDIS_RETRY_ON_TIMEOUT: "true"
+  REDIS_DECODE_RESPONSES: "true"
+  
+  # Kafka Configuration
+  KAFKA_CONSUMER_GROUP: "eidolon-neural-processor"
+  KAFKA_AUTO_OFFSET_RESET: "latest"
+  KAFKA_ENABLE_AUTO_COMMIT: "false"
+  KAFKA_MAX_POLL_RECORDS: "500"
+  KAFKA_SESSION_TIMEOUT_MS: "30000"
+  KAFKA_HEARTBEAT_INTERVAL_MS: "10000"
+  
+  # Elasticsearch Configuration
+  ES_NUMBER_OF_SHARDS: "3"
+  ES_NUMBER_OF_REPLICAS: "2"
+  ES_REFRESH_INTERVAL: "5s"
+  ES_MAX_RESULT_WINDOW: "10000"
+  
+  # Neural Processor Configuration
+  NEURAL_BATCH_SIZE: "32"
+  NEURAL_MAX_SEQUENCE_LENGTH: "512"
+  NEURAL_INFERENCE_TIMEOUT: "5"
+  NEURAL_MODEL_PRECISION: "fp16"
+  NEURAL_ENABLE_TENSORRT: "true"
+  
+  # Biometric Processing
+  BIOMETRIC_BUFFER_SIZE: "1000"
+  BIOMETRIC_FLUSH_INTERVAL: "100"
+  BIOMETRIC_ENCRYPTION_ENABLED: "true"
+  BIOMETRIC_RETENTION_DAYS: "30"
+  
+  # Pattern Crystallization
+  CRYSTALLIZATION_THRESHOLD_MS: "1200"
+  CRYSTALLIZATION_STAGES: "4"
+  CRYSTALLIZATION_MAX_PATTERNS: "6"
+  
+  # Rate Limiting
+  RATE_LIMIT_ENABLED: "true"
+  RATE_LIMIT_REQUESTS: "100"
+  RATE_LIMIT_WINDOW: "60"
+  RATE_LIMIT_BURST: "20"
+  
+  # Metrics & Monitoring
+  METRICS_ENABLED: "true"
+  METRICS_PORT: "9090"
+  METRICS_PATH: "/metrics"
+  TRACING_ENABLED: "true"
+  TRACING_SAMPLE_RATE: "0.1"
+  
+  # Health Checks
+  HEALTH_CHECK_PATH: "/health"
+  HEALTH_CHECK_INTERVAL: "10"
+  HEALTH_CHECK_TIMEOUT: "5"
+  
+  # Session Configuration
+  SESSION_TIMEOUT: "3600"
+  SESSION_REFRESH_THRESHOLD: "300"
+  SESSION_MAX_AGE: "86400"
+  
+  # Feature Flags (referenced from separate ConfigMap)
+  FEATURE_FLAGS_CONFIG: "/etc/eidolon/feature-flags.yaml"
+  
+  # External Services
+  SENTRY_ENVIRONMENT: "production"
+  PROMETHEUS_PUSHGATEWAY: "prometheus-pushgateway.monitoring:9091"
+  
+  # Timezone
+  TZ: "UTC"
+---
+# Development Environment ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-environment-config
+  namespace: eidolon-development
+  labels:
+    app: eidolon
+    component: config
+data:
+  APP_ENV: "development"
+  LOG_LEVEL: "DEBUG"
+  DEBUG: "true"
+  API_WORKERS: "1"
+  CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+  DB_ECHO: "true"
+  METRICS_ENABLED: "true"
+  TRACING_SAMPLE_RATE: "1.0"
+  RATE_LIMIT_ENABLED: "false"
+---
+# Staging Environment ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-environment-config
+  namespace: eidolon-staging
+  labels:
+    app: eidolon
+    component: config
+data:
+  APP_ENV: "staging"
+  LOG_LEVEL: "DEBUG"
+  DEBUG: "false"
+  API_WORKERS: "2"
+  CORS_ORIGINS: "https://staging.eidolon.io"
+  DB_ECHO: "false"
+  METRICS_ENABLED: "true"
+  TRACING_SAMPLE_RATE: "0.5"
+  RATE_LIMIT_ENABLED: "true"

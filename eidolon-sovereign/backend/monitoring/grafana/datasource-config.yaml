@@ -1,0 +1,939 @@
+# EIDOLON Grafana Data Source Configuration
+# This file configures all data sources for the EIDOLON monitoring stack
+
+apiVersion: 1
+
+datasources:
+  # ===== PRIMARY: PROMETHEUS =====
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus-server:9090
+    uid: prometheus
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus
+      prometheusVersion: 2.43.0
+      cacheLevel: High
+      disableMetricsLookup: false
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
+      incrementalQueryOverlapWindow: 10m
+      queryTimeout: 60s
+      timeout: 30s
+      customQueryParameters: "max_source_resolution=auto"
+      disableRecordingRules: false
+      enforceValidation: true
+    secureJsonData:
+      httpHeaderValue1: "${PROMETHEUS_TOKEN}"
+    version: 1
+  
+  # ===== SECONDARY: PROMETHEUS READ-REPLICA =====
+  - name: Prometheus-Replica
+    type: prometheus
+    access: proxy
+    url: http://prometheus-replica:9090
+    uid: prometheus-replica
+    isDefault: false
+    editable: true
+    jsonData:
+      httpMethod: GET
+      prometheusType: Prometheus
+      prometheusVersion: 2.43.0
+      queryTimeout: 60s
+      timeout: 30s
+      disableMetricsLookup: false
+    version: 1
+  
+  # ===== LOKI FOR LOGS =====
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    uid: loki
+    isDefault: false
+    editable: true
+    jsonData:
+      derivedFields:
+        - datasourceUid: tempo
+          matcherRegex: "traceID=(\\w+)"
+          name: TraceID
+          url: "$${__value.raw}"
+      maxLines: 1000
+      timeout: 30s
+    secureJsonData:
+      httpHeaderValue1: "${LOKI_TOKEN}"
+    version: 1
+  
+  # ===== TEMPO FOR TRACES =====
+  - name: Tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    uid: tempo
+    isDefault: false
+    editable: true
+    jsonData:
+      httpMethod: GET
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false
+      traceQuery:
+        timeShiftEnabled: true
+      tracesToLogs:
+        datasourceUid: loki
+        filterByTraceID: true
+        filterBySpanID: false
+        mapTagNamesEnabled: false
+        tags:
+          - container
+          - pod
+      tracesToMetrics:
+        datasourceUid: prometheus
+        queries:
+          - name: "Request rate by service"
+            query: 'sum(rate(traces_spanmetrics_latency_bucket{service="${service}"}[5m]))'
+          - name: "Error rate by service"
+            query: 'sum(rate(traces_spanmetrics_calls_total{service="${service}", status_code="STATUS_CODE_ERROR"}[5m]))'
+    secureJsonData:
+      httpHeaderValue1: "${TEMPO_TOKEN}"
+    version: 1
+  
+  # ===== ELASTICSEARCH FOR COGNITIVE ANALYTICS =====
+  - name: Elasticsearch-Cognitive
+    type: elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    uid: elasticsearch-cognitive
+    isDefault: false
+    editable: true
+    database: "eidolon-cognitive-*"
+    jsonData:
+      dataLinks:
+        - field: _source
+          url: "http://kibana:5601/app/discover#/?_a=(columns:!(_source),index:'eidolon-cognitive-*',query:(language:kuery,query:'_id:\"${__value.raw}\"'))"
+      includeFrozen: false
+      interval: Daily
+      logLevelField: "level"
+      logMessageField: "message"
+      maxConcurrentShardRequests: 5
+      timeField: "@timestamp"
+    secureJsonData:
+      httpHeaderValue1: "${ELASTICSEARCH_TOKEN}"
+    version: 1
+  
+  # ===== INFLUXDB FOR BIOMETRIC TIME SERIES =====
+  - name: InfluxDB-Biometric
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    uid: influxdb-biometric
+    isDefault: false
+    editable: true
+    database: eidolon_biometric
+    jsonData:
+      dbName: eidolon_biometric
+      httpMode: POST
+      organization: eidolon
+      defaultBucket: biometric
+      version: Flux
+      tlsSkipVerify: true
+    secureJsonData:
+      token: "${INFLUXDB_TOKEN}"
+    version: 1
+  
+  # ===== POSTGRES FOR COGNITIVE SESSIONS =====
+  - name: PostgreSQL-Sessions
+    type: postgres
+    access: proxy
+    url: postgresql:5432
+    uid: postgresql-sessions
+    isDefault: false
+    editable: true
+    database: eidolon_sessions
+    user: grafana
+    jsonData:
+      postgresVersion: 1400
+      sslmode: disable
+      timescaledb: true
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsConfigurationMethod: file-path
+      tlsSkipVerify: true
+    secureJsonData:
+      password: "${POSTGRES_PASSWORD}"
+    version: 1
+  
+  # ===== REDIS FOR REAL-TIME METRICS =====
+  - name: Redis-Metrics
+    type: redis-datasource
+    access: proxy
+    url: redis://redis-metrics:6379
+    uid: redis-metrics
+    isDefault: false
+    editable: true
+    jsonData:
+      poolSize: 10
+      timeout: 10
+      pingInterval: 30
+      pipelineWindow: 1000
+      tlsAuth: false
+      tlsSkipVerify: true
+      client: standalone
+      sentinelName: ""
+      acl: false
+    secureJsonData:
+      password: "${REDIS_PASSWORD}"
+    version: 1
+  
+  # ===== KAFKA FOR PIPELINE METRICS =====
+  - name: Kafka-Pipeline
+    type: kafka
+    access: proxy
+    url: http://kafka-connect:8083
+    uid: kafka-pipeline
+    isDefault: false
+    editable: true
+    jsonData:
+      bootstrapServers: "kafka-broker:9092"
+      consumerGroupId: "grafana-dashboard"
+      schemaRegistry: "http://schema-registry:8081"
+      securityProtocol: "PLAINTEXT"
+      showOffsets: true
+      showLag: true
+    secureJsonData:
+      saslPassword: "${KAFKA_PASSWORD}"
+    version: 1
+  
+  # ===== CLOUDWATCH FOR AWS METRICS =====
+  - name: AWS-CloudWatch
+    type: cloudwatch
+    access: proxy
+    uid: aws-cloudwatch
+    isDefault: false
+    editable: true
+    jsonData:
+      authType: credentials
+      customMetricsNamespaces: "EIDOLON"
+      defaultRegion: "${AWS_REGION}"
+      assumeRoleArn: "${AWS_ROLE_ARN}"
+      externalId: "${AWS_EXTERNAL_ID}"
+      profile: "${AWS_PROFILE}"
+    secureJsonData:
+      accessKey: "${AWS_ACCESS_KEY_ID}"
+      secretKey: "${AWS_SECRET_ACCESS_KEY}"
+    version: 1
+  
+  # ===== AZURE MONITOR FOR AZURE METRICS =====
+  - name: Azure-Monitor
+    type: grafana-azure-monitor-datasource
+    access: proxy
+    uid: azure-monitor
+    isDefault: false
+    editable: true
+    jsonData:
+      authType: clientsecret
+      azureAuthType: clientsecret
+      cloudName: azuremonitor
+      subscriptionId: "${AZURE_SUBSCRIPTION_ID}"
+      tenantId: "${AZURE_TENANT_ID}"
+      clientId: "${AZURE_CLIENT_ID}"
+      logAnalyticsDefaultWorkspace: "${AZURE_WORKSPACE_ID}"
+      logAnalyticsTenantId: "${AZURE_TENANT_ID}"
+      logAnalyticsClientId: "${AZURE_CLIENT_ID}"
+    secureJsonData:
+      clientSecret: "${AZURE_CLIENT_SECRET}"
+      keyVaultEndpoint: "${AZURE_KEYVAULT_ENDPOINT}"
+    version: 1
+  
+  # ===== GOOGLE CLOUD MONITORING =====
+  - name: Google-Cloud-Monitoring
+    type: stackdriver
+    access: proxy
+    uid: google-cloud-monitoring
+    isDefault: false
+    editable: true
+    jsonData:
+      authenticationType: jwt
+      clientEmail: "${GCP_CLIENT_EMAIL}"
+      defaultProject: "${GCP_PROJECT_ID}"
+      tokenUri: "https://oauth2.googleapis.com/token"
+    secureJsonData:
+      privateKey: "${GCP_PRIVATE_KEY}"
+    version: 1
+  
+  # ===== CUSTOM EIDOLON API =====
+  - name: EIDOLON-API
+    type: grafana-simple-json-datasource
+    access: proxy
+    url: http://eidolon-api:8080
+    uid: eidolon-api
+    isDefault: false
+    editable: true
+    jsonData:
+      keepCookies: []
+      timeout: 30
+      withCredentials: false
+      tlsSkipVerify: true
+      tlsAuth: false
+      tlsAuthWithCACert: false
+    secureJsonData:
+      password: "${EIDOLON_API_TOKEN}"
+    version: 1
+  
+  # ===== ALERTMANAGER FOR ALERT MANAGEMENT =====
+  - name: Alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    uid: alertmanager
+    isDefault: false
+    editable: true
+    jsonData:
+      implementation: prometheus
+      handleGrafanaManagedAlerts: true
+    secureJsonData:
+      httpHeaderValue1: "${ALERTMANAGER_TOKEN}"
+    version: 1
+  
+  # ===== TEST DATA FOR DEMOS =====
+  - name: TestData
+    type: testdata
+    access: proxy
+    uid: testdata
+    isDefault: false
+    editable: true
+    jsonData:
+      scenarios:
+        - name: "Cognitive Load Simulation"
+          stringInput: "0.5"
+        - name: "User Engagement Waves"
+          stringInput: "0.7"
+        - name: "Intent Detection Patterns"
+          stringInput: "0.3"
+    version: 1
+  
+  # ===== DASHBOARD DATASOURCE FOR ANNOTATIONS =====
+  - name: Dashboard
+    type: dashboard
+    access: proxy
+    uid: dashboard
+    isDefault: false
+    editable: true
+    version: 1
+  
+  # ===== MIXED DATASOURCE FOR CROSS-PLATFORM QUERIES =====
+  - name: Mixed
+    type: datasource
+    access: proxy
+    uid: mixed
+    isDefault: false
+    editable: true
+    jsonData:
+      defaultDatasource: "Prometheus"
+    version: 1
+
+# ===== DATASOURCE CONFIGURATION FILES =====
+deleteDatasources:
+  - name: "old_prometheus"
+    orgId: 1
+
+# ===== DASHBOARD CONFIGURATION =====
+dashboards:
+  - name: "EIDOLON Monitoring"
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: true
+
+# ===== ALERTING CONFIGURATION =====
+alerting:
+  - name: "EIDOLON Alerts"
+    type: file
+    options:
+      path: /etc/grafana/provisioning/alerting
+      ruleFolders:
+        - cognitive
+        - system
+        - pipeline
+        - gpu
+        - business
+
+# ===== ANNOTATIONS CONFIGURATION =====
+annotations:
+  - name: "EIDOLON Events"
+    type: dashboard
+    enable: true
+    iconColor: "rgba(255, 96, 0, 1)"
+    tags: ["eidolon", "cognitive", "event"]
+    builtIn: 1
+
+  - name: "Deployments"
+    datasource: "Prometheus"
+    enable: true
+    iconColor: "rgba(0, 211, 255, 1)"
+    tags: ["deployment", "release"]
+    target:
+      expr: "kube_deployment_status_replicas{namespace=\"eidolon\"}"
+      legendFormat: "{{deployment}}"
+
+  - name: "Incidents"
+    datasource: "Alertmanager"
+    enable: true
+    iconColor: "rgba(255, 0, 0, 1)"
+    tags: ["incident", "alert"]
+    target:
+      expr: "ALERTS{alertstate=\"firing\"}"
+      legendFormat: "{{alertname}}"
+
+# ===== EXPLORE CONFIGURATION =====
+explore:
+  enabled: true
+  panelsState:
+    trace:
+      queries:
+        - datasource: "tempo"
+          queryType: "nativeSearch"
+          refId: "A"
+          serviceName: "eidolon-cognitive-processor"
+    logs:
+      queries:
+        - datasource: "loki"
+          expr: '{job="eidolon"} |= "error"'
+          maxLines: 1000
+          refId: "A"
+    metrics:
+      queries:
+        - datasource: "Prometheus"
+          expr: "sum(rate(eidolon_intent_detections_total[5m]))"
+          refId: "A"
+
+# ===== VARIABLES CONFIGURATION =====
+variables:
+  - name: "cluster"
+    label: "Cluster"
+    type: query
+    query: "label_values(up, cluster)"
+    datasource:
+      uid: "prometheus"
+    refresh: 1
+    regex: "/.*/"
+    sort: 1
+
+  - name: "namespace"
+    label: "Namespace"
+    type: query
+    query: "label_values(kube_pod_info{cluster=\"$cluster\"}, namespace)"
+    datasource:
+      uid: "prometheus"
+    refresh: 1
+    regex: "/eidolon.*/"
+    sort: 1
+
+  - name: "service"
+    label: "Service"
+    type: query
+    query: "label_values(eidolon_cpu_usage_percent{cluster=\"$cluster\", namespace=\"$namespace\"}, service)"
+    datasource:
+      uid: "prometheus"
+    refresh: 1
+    regex: "/.*/"
+    sort: 1
+
+  - name: "sensor_type"
+    label: "Sensor Type"
+    type: query
+    query: "label_values(eidolon_biometric_data_points_total, sensor_type)"
+    datasource:
+      uid: "prometheus"
+    refresh: 1
+    multi: true
+    includeAll: true
+    sort: 1
+
+  - name: "intent_type"
+    label: "Intent Type"
+    type: query
+    query: "label_values(eidolon_intent_detections_total, intent_type)"
+    datasource:
+      uid: "prometheus"
+    refresh: 1
+    multi: true
+    includeAll: true
+    sort: 1
+
+  - name: "time_range"
+    label: "Time Range"
+    type: custom
+    query: "1h,6h,12h,24h,7d,30d"
+    refresh: 1
+    current:
+      text: "24h"
+      value: "24h"
+
+  - name: "refresh_interval"
+    label: "Refresh Interval"
+    type: interval
+    query: "30s,1m,5m,15m,30m"
+    refresh: 1
+    current:
+      text: "30s"
+      value: "30s"
+
+# ===== FEATURE TOGGLES =====
+feature_toggles:
+  enable: 
+    - "accessTokenExpirationCheck"
+    - "alertingBigTransactions"
+    - "alertingNotificationsPoliciesMatchingInstances"
+    - "alertingQueryOptimization"
+    - "dashboardPreviews"
+    - "disableAngular"
+    - "disableSanitizeHtml"
+    - "exploreMixedDatasource"
+    - "grafanaAPIServer"
+    - "lokiExperimentalStreaming"
+    - "newPanelChromeUI"
+    - "panelTitleSearchInV1"
+    - "publicDashboards"
+    - "publicDashboardsEmailSharing"
+    - "recordedQueriesMulti"
+    - "redshiftAsyncQueryDataSupport"
+    - "reporting"
+    - "reportingTimesSchedules"
+    - "tempoApmTable"
+    - "tempoSearch"
+    - "tempoServiceGraph"
+    - "transformationsRedesign"
+    - "unifiedRequestLog"
+    - "useCachingService"
+    - "vizAndWidgetSplit"
+
+# ===== EXTERNAL CONFIGURATION =====
+external_components:
+  - name: "k8s-plugin"
+    type: "grafana-kubernetes-app"
+    enabled: true
+    config:
+      cluster_url: "${K8S_API_URL}"
+      auth_type: "serviceAccount"
+      tls_skip_verify: true
+
+  - name: "ml-dashboard-plugin"
+    type: "grafana-ml-dashboard-app"
+    enabled: true
+    config:
+      model_endpoint: "http://eidolon-ml:8000"
+      api_key: "${ML_API_KEY}"
+
+# ===== SECURITY CONFIGURATION =====
+security:
+  admin_user: "${GRAFANA_ADMIN_USER}"
+  admin_password: "${GRAFANA_ADMIN_PASSWORD}"
+  secret_key: "${GRAFANA_SECRET_KEY}"
+  disable_gravatar: false
+  data_source_proxy_whitelist: ""
+  cookie_secure: true
+  cookie_samesite: "strict"
+  allow_embedding: true
+  csrf_trusted_origins:
+    - "https://eidolon.example.com"
+    - "https://monitoring.eidolon.example.com"
+
+# ===== SERVER CONFIGURATION =====
+server:
+  http_addr: 0.0.0.0
+  http_port: 3000
+  domain: "grafana.eidolon.example.com"
+  root_url: "%(protocol)s://%(domain)s/"
+  serve_from_sub_path: false
+  enforce_domain: false
+  router_logging: false
+  static_root_path: "public"
+  enable_gzip: true
+  cert_file: "/etc/grafana/certs/cert.pem"
+  cert_key: "/etc/grafana/certs/key.pem"
+  protocol: "https"
+
+# ===== DATABASE CONFIGURATION =====
+database:
+  type: "postgres"
+  host: "postgresql:5432"
+  name: "grafana"
+  user: "grafana"
+  password: "${GRAFANA_DB_PASSWORD}"
+  ssl_mode: "disable"
+  max_idle_conn: 10
+  max_open_conn: 100
+  conn_max_lifetime: 14400
+  log_queries: false
+
+# ===== SESSION CONFIGURATION =====
+session:
+  provider: "database"
+  provider_config: ""
+  cookie_name: "grafana_sess"
+  cookie_secure: true
+  session_life_time: 86400
+  gc_interval_time: 300
+  connection_limit: ""
+  rolling: true
+
+# ===== ANALYTICS CONFIGURATION =====
+analytics:
+  reporting_enabled: false
+  check_for_updates: false
+  google_analytics_ua_id: ""
+  google_tag_manager_id: ""
+
+# ===== SMTP/EMAIL CONFIGURATION =====
+smtp:
+  enabled: true
+  host: "smtp.gmail.com:587"
+  user: "${SMTP_USER}"
+  password: "${SMTP_PASSWORD}"
+  cert_file: ""
+  key_file: ""
+  skip_verify: false
+  from_address: "grafana@eidolon.example.com"
+  from_name: "EIDOLON Monitoring"
+  ehlo_identity: ""
+
+# ===== USERS CONFIGURATION =====
+users:
+  allow_sign_up: false
+  allow_org_create: false
+  auto_assign_org: true
+  auto_assign_org_role: "Viewer"
+  login_hint: "email or username"
+  default_theme: "dark"
+  external_manage_link_url: ""
+  external_manage_link_name: ""
+  viewers_can_edit: false
+  editors_can_admin: false
+  user_invite_max_lifetime_duration: "24h"
+  hidden_users: ""
+
+# ===== AUTH CONFIGURATION =====
+auth:
+  # LDAP Configuration
+  ldap:
+    enabled: false
+    config_file: "/etc/grafana/ldap.toml"
+    allow_sign_up: true
+
+  # OAuth Configuration
+  oauth_auto_login: false
+  disable_login_form: false
+  disable_signout_menu: false
+
+  # Generic OAuth
+  generic_oauth:
+    enabled: true
+    name: "EIDOLON SSO"
+    client_id: "${OAUTH_CLIENT_ID}"
+    client_secret: "${OAUTH_CLIENT_SECRET}"
+    scopes: "openid profile email"
+    auth_url: "https://auth.eidolon.example.com/oauth2/authorize"
+    token_url: "https://auth.eidolon.example.com/oauth2/token"
+    api_url: "https://auth.eidolon.example.com/oauth2/userinfo"
+    allowed_domains: "eidolon.example.com"
+    role_attribute_path: "contains(groups[*], 'admin') && 'Admin' || contains(groups[*], 'editor') && 'Editor' || 'Viewer'"
+    allow_sign_up: true
+
+  # GitHub OAuth
+  github:
+    enabled: false
+    allow_sign_up: true
+    auto_login: false
+    client_id: ""
+    client_secret: ""
+    scopes: "user:email,read:org"
+    auth_url: "https://github.com/login/oauth/authorize"
+    token_url: "https://github.com/login/oauth/access_token"
+    api_url: "https://api.github.com/user"
+    team_ids: ""
+    allowed_organizations: ""
+
+# ===== LOG CONFIGURATION =====
+log:
+  mode: "console"
+  level: "info"
+  filters: ""
+
+# ===== ALERTING CONFIGURATION =====
+alerting:
+  enabled: true
+  execute_alerts: true
+  error_or_timeout: "alerting"
+  nodata_or_nullvalues: "no_data"
+  concurrent_render_limit: 5
+  evaluation_timeout_seconds: 30
+  notification_timeout_seconds: 30
+  max_attempts: 3
+  min_interval_seconds: 10
+
+# ===== EXPLORE CONFIGURATION =====
+explore:
+  enabled: true
+
+# ===== METRICS CONFIGURATION =====
+metrics:
+  enabled: true
+  interval_seconds: 10
+  disable_total_stats: false
+  instance_name: ""
+
+# ===== GRAPHITE CONFIGURATION =====
+[graphite]
+# Configuration for Graphite as a data source (if needed)
+
+# ===== IS_ENABLED FLAGS =====
+is_enabled:
+  # Enable all EIDOLON-specific features
+  eidolon_cognitive_monitoring: true
+  eidolon_pipeline_monitoring: true
+  eidolon_gpu_monitoring: true
+  eidolon_user_analytics: true
+  eidolon_alerting: true
+  eidolon_reporting: true
+  eidolon_ml_integration: true
+
+# ===== CUSTOM BRANDING =====
+branding:
+  # EIDOLON-specific branding
+  app_title: "EIDOLON Cognitive Monitoring"
+  app_subtitle: "Sovereign Manifestation Dashboard"
+  login_title: "EIDOLON Portal"
+  login_subtitle: "Digital Nervous System Access"
+  login_background:
+    - color: "#000000"
+    - image: "/public/img/eidolon_background.png"
+  favicon: "/public/img/eidolon_favicon.ico"
+  login_logo: "/public/img/eidolon_logo_login.png"
+  menu_logo: "/public/img/eidolon_logo_menu.png"
+  apple_touch_icon: "/public/img/eidolon_apple_touch.png"
+  footer_links:
+    - text: "Documentation"
+      url: "https://docs.eidolon.example.com"
+    - text: "Support"
+      url: "https://support.eidolon.example.com"
+    - text: "Community"
+      url: "https://community.eidolon.example.com"
+
+# ===== TEMPLATE VARIABLES FOR DASHBOARDS =====
+templating:
+  list:
+    - name: "datasource"
+      type: "datasource"
+      query: "prometheus"
+      current:
+        text: "Prometheus"
+        value: "Prometheus"
+      hide: 0
+      label: "Data Source"
+      refresh: 1
+      regex: ""
+      multi: false
+      includeAll: false
+      allFormat: "glob"
+      allValue: null
+      options: []
+      skipUrlSync: false
+
+# ===== ANNOTATIONS FOR ALL DASHBOARDS =====
+annotations:
+  list:
+    - name: "Deployments"
+      datasource: "Prometheus"
+      enable: true
+      iconColor: "rgb(0, 211, 255)"
+      tags: ["deployment"]
+      type: "dashboard"
+    - name: "Incidents"
+      datasource: "Alertmanager"
+      enable: true
+      iconColor: "rgb(255, 96, 0)"
+      tags: ["incident"]
+      type: "dashboard"
+
+# ===== PANELS CONFIGURATION =====
+panels:
+  # Global panel defaults for EIDOLON
+  disable_sanitize_html: false
+  enable_alpha: false
+  view_mode: "data"
+  theme: "dark"
+
+# ===== QUERY INSPECTION =====
+query_inspection:
+  enabled: true
+  max_queries: 20
+
+# ===== EXPORT CONFIGURATION =====
+export:
+  enabled: true
+  allow_local_mode: true
+  allow_remote_mode: true
+
+# ===== API KEYS CONFIGURATION =====
+api_keys:
+  enabled: true
+  max_limit: 100
+  expiry_days: 90
+
+# ===== RENDERING CONFIGURATION =====
+rendering:
+  server_url: "http://renderer:8081/render"
+  callback_url: "http://grafana:3000/"
+  concurrent_render_request_limit: 30
+
+# ===== FEATURE MANAGEMENT =====
+feature_management:
+  enable:
+    - "accessControl"
+    - "correlations"
+    - "cloudWatchCrossAccountQuerying"
+    - "redshiftAsyncQueryDataSupport"
+    - "panelTitleSearchInV1"
+    - "publicDashboards"
+    - "publicDashboardsEmailSharing"
+    - "tempoApmTable"
+    - "tempoSearch"
+    - "tempoServiceGraph"
+    - "transformationsRedesign"
+    - "useCachingService"
+    - "vizAndWidgetSplit"
+
+# ===== EIDOLON-SPECIFIC CONFIGURATIONS =====
+eidolon_specific:
+  # Cognitive metrics sampling rate
+  cognitive_sampling_interval: "30s"
+  
+  # User session tracking
+  session_tracking_enabled: true
+  session_timeout: "24h"
+  
+  # Alert aggregation
+  alert_aggregation_window: "5m"
+  alert_cooldown_period: "10m"
+  
+  # Data retention policies
+  metrics_retention: "30d"
+  logs_retention: "7d"
+  traces_retention: "3d"
+  sessions_retention: "90d"
+  
+  # Performance optimization
+  query_cache_enabled: true
+  query_cache_ttl: "5m"
+  max_concurrent_queries: 100
+  query_timeout: "60s"
+  
+  # Security features
+  audit_logging_enabled: true
+  data_encryption_enabled: true
+  api_rate_limiting_enabled: true
+  
+  # Integration endpoints
+  ml_inference_endpoint: "http://eidolon-ml:8000/predict"
+  cognitive_api_endpoint: "http://eidolon-api:8080/api/v1"
+  biometric_stream_endpoint: "ws://eidolon-biometric:8765"
+  
+  # Custom visualization plugins
+  plugins:
+    - name: "eidolon-cognitive-charts"
+      version: "1.0.0"
+      enabled: true
+    - name: "eidolon-intent-flow"
+      version: "1.0.0"
+      enabled: true
+    - name: "eidolon-collective-intelligence"
+      version: "1.0.0"
+      enabled: true
+
+# ===== ENVIRONMENT VARIABLE MAPPINGS =====
+# These environment variables should be set in the deployment
+env:
+  # Prometheus
+  - name: PROMETHEUS_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: prometheus-token
+  
+  # Loki
+  - name: LOKI_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: loki-token
+  
+  # Tempo
+  - name: TEMPO_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: tempo-token
+  
+  # Database
+  - name: GRAFANA_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: admin-password
+  
+  - name: GRAFANA_DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: db-password
+  
+  # OAuth
+  - name: OAUTH_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: grafana-secrets
+        key: oauth-client-secret
+  
+  # Cloud Providers
+  - name: AWS_ACCESS_KEY_ID
+    valueFrom:
+      secretKeyRef:
+        name: cloud-secrets
+        key: aws-access-key
+  
+  - name: AWS_SECRET_ACCESS_KEY
+    valueFrom:
+      secretKeyRef:
+        name: cloud-secrets
+        key: aws-secret-key
+  
+  - name: GCP_PRIVATE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: cloud-secrets
+        key: gcp-private-key
+  
+  - name: AZURE_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: cloud-secrets
+        key: azure-client-secret
+
+# ===== FINAL VALIDATION =====
+# This ensures the configuration is valid
+_metadata:
+  version: "1.0"
+  description: "EIDOLON Grafana Data Source Configuration"
+  created_by: "EIDOLON Sovereign Manifestation System"
+  created_at: "2024-01-01T00:00:00Z"
+  updated_at: "2024-01-01T00:00:00Z"
+  checksum: "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

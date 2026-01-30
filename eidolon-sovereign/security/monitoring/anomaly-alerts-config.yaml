@@ -1,0 +1,757 @@
+# monitoring/anomaly-alerts-config.yaml
+# EIDOLON Quantum Anomaly Detection Alert Configuration
+# Prometheus Alert Rules + Grafana Dashboards
+
+version: '3.0'
+last_updated: '2024-01-15T00:00:00Z'
+schema: 'eidolon-anomaly-alerts-v2'
+
+# Global Alert Configuration
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+  external_labels:
+    cluster: 'eidolon-cognitive'
+    environment: 'production'
+    quantum_zone: 'alpha'
+
+# Alert Manager Configuration
+alertmanager:
+  receivers:
+    - name: 'critical-alerts'
+      webhook_configs:
+        - url: 'https://alerts.eidolon.ai/api/v1/webhook/critical'
+          send_resolved: true
+          max_alerts: 50
+          http_config:
+            tls_config:
+              cert_file: '/certs/alerts.pem'
+              key_file: '/certs/alerts-key.pem'
+            bearer_token: '${ALERTMANAGER_TOKEN}'
+      
+      email_configs:
+        - to: 'security-team@eidolon.ai'
+          from: 'alerts@eidolon.ai'
+          smarthost: 'smtp.eidolon.ai:587'
+          auth_username: '${SMTP_USER}'
+          auth_password: '${SMTP_PASSWORD}'
+          headers:
+            Subject: '[EIDOLON CRITICAL] {{ .GroupLabels.alertname }}'
+          html: '{{ template "email.default.html" . }}'
+      
+      pagerduty_configs:
+        - service_key: '${PAGERDUTY_KEY}'
+          description: '{{ .CommonAnnotations.description }}'
+          client: 'EIDOLON Cognitive Security'
+          client_url: 'https://security.eidolon.ai'
+          severity: 'critical'
+      
+      slack_configs:
+        - api_url: '${SLACK_WEBHOOK_URL}'
+          channel: '#eidolon-critical'
+          title: '{{ .CommonAnnotations.title }}'
+          text: '{{ .CommonAnnotations.summary }}'
+          icon_emoji: '𓀭'
+          color: 'danger'
+
+    - name: 'high-alerts'
+      webhook_configs:
+        - url: 'https://alerts.eidolon.ai/api/v1/webhook/high'
+          send_resolved: true
+      
+      slack_configs:
+        - api_url: '${SLACK_WEBHOOK_URL}'
+          channel: '#eidolon-high'
+          title: '{{ .CommonAnnotations.title }}'
+          color: 'warning'
+
+    - name: 'medium-alerts'
+      webhook_configs:
+        - url: 'https://alerts.eidolon.ai/api/v1/webhook/medium'
+          send_resolved: true
+      
+      slack_configs:
+        - api_url: '${SLACK_WEBHOOK_URL}'
+          channel: '#eidolon-alerts'
+          title: '{{ .CommonAnnotations.title }}'
+          color: '#36a64f'
+
+  route:
+    group_by: ['alertname', 'cluster', 'quantum_zone']
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    receiver: 'critical-alerts'
+    
+    routes:
+      - match:
+          severity: critical
+        receiver: critical-alerts
+        group_wait: 10s
+        repeat_interval: 5m
+        continue: false
+      
+      - match:
+          severity: high
+        receiver: high-alerts
+        group_wait: 30s
+        repeat_interval: 15m
+        continue: false
+      
+      - match:
+          severity: medium
+        receiver: medium-alerts
+        group_wait: 1m
+        repeat_interval: 1h
+        continue: false
+
+# Prometheus Alert Rules
+rule_files:
+  - /etc/prometheus/rules/*.rules
+
+rules:
+  # Neural Anomaly Detection Rules
+  - group: neural-anomalies
+    name: neural_anomaly_detection
+    interval: 30s
+    rules:
+      - alert: HighNeuralAnomalyScore
+        expr: |
+          eidolon_neural_anomaly_score > 0.85
+          and rate(eidolon_neural_anomaly_score[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          subsystem: neural
+          quantum_threat: high
+        annotations:
+          title: "High Neural Anomaly Score Detected"
+          summary: "Neural anomaly score {{ $value }} exceeds threshold (0.85)"
+          description: |
+            Neural patterns show significant deviation from baseline.
+            Possible neural injection attack or cognitive hijacking.
+            Check neural stream integrity and user authentication.
+          impact: "Potential neural security breach"
+          action: "1. Quarantine neural patterns\n2. Require MFA\n3. Rotate neural encryption keys"
+          runbook: "https://runbooks.eidolon.ai/neural-anomaly"
+      
+      - alert: NeuralPatternInconsistency
+        expr: |
+          eidolon_neural_pattern_consistency < 0.3
+          and eidolon_neural_entropy > 0.8
+        for: 1m
+        labels:
+          severity: high
+          subsystem: neural
+        annotations:
+          title: "Neural Pattern Inconsistency Detected"
+          summary: "Pattern consistency dropped to {{ $value }} with high entropy"
+          description: "Neural patterns show inconsistency with high randomness, possible synthetic pattern injection."
+      
+      - alert: CognitiveLoadSpike
+        expr: |
+          eidolon_cognitive_load > 90
+          and delta(eidolon_cognitive_load[2m]) > 50
+        for: 30s
+        labels:
+          severity: medium
+          subsystem: neural
+        annotations:
+          title: "Cognitive Load Spike Detected"
+          summary: "Cognitive load spiked to {{ $value }}%"
+          description: "User cognitive load increased rapidly, possible cognitive hijacking attempt."
+
+  # Biometric Anomaly Detection Rules
+  - group: biometric-anomalies
+    name: biometric_anomaly_detection
+    interval: 30s
+    rules:
+      - alert: BiometricSpoofingDetected
+        expr: |
+          eidolon_biometric_spoofing_score > 0.8
+          and eidolon_biometric_variability < 0.1
+        for: 1m
+        labels:
+          severity: critical
+          subsystem: biometric
+          attack_type: spoofing
+        annotations:
+          title: "Biometric Spoofing Detected"
+          summary: "Biometric spoofing score {{ $value }} with low variability {{ $labels.variability }}"
+          description: |
+            Biometric patterns show signs of spoofing: too perfect consistency, 
+            missing natural variability. Possible synthetic biometrics.
+          impact: "Biometric authentication bypass"
+          action: "1. Require additional authentication\n2. Lock biometric subsystem\n3. Initiate forensic analysis"
+          runbook: "https://runbooks.eidolon.ai/biometric-spoofing"
+      
+      - alert: HeartRateAnomaly
+        expr: |
+          abs(eidolon_heart_rate_variability - 65) > 30
+          and rate(eidolon_heart_rate_variability[2m]) > 20
+        for: 2m
+        labels:
+          severity: high
+          subsystem: biometric
+        annotations:
+          title: "Heart Rate Variability Anomaly"
+          summary: "HRV anomaly detected: {{ $value }}"
+          description: "Heart rate variability shows abnormal pattern inconsistent with human physiology."
+      
+      - alert: MultipleBiometricAnomalies
+        expr: |
+          sum(
+            eidolon_biometric_anomaly_score > 0.7,
+            eidolon_respiratory_anomaly > 0.7,
+            eidolon_galvanic_anomaly > 0.7
+          ) >= 2
+        for: 30s
+        labels:
+          severity: critical
+          subsystem: biometric
+        annotations:
+          title: "Multiple Biometric Anomalies Detected"
+          summary: "{{ $value }} biometric subsystems showing anomalies"
+          description: "Multiple biometric indicators show simultaneous anomalies, possible coordinated attack."
+
+  # Quantum Security Rules
+  - group: quantum-security
+    name: quantum_security_monitoring
+    interval: 15s
+    rules:
+      - alert: QuantumEntropyCollapse
+        expr: |
+          eidolon_quantum_entropy < 0.2
+          and eidolon_predictability_score > 0.9
+        for: 30s
+        labels:
+          severity: critical
+          subsystem: quantum
+          threat_level: maximum
+        annotations:
+          title: "QUANTUM ENTROPY COLLAPSE DETECTED"
+          summary: "Quantum entropy dropped to {{ $value }} with predictability {{ $labels.predictability }}"
+          description: |
+            QUANTUM EMERGENCY: Entropy source collapsed, random number generation compromised.
+            Possible quantum side-channel attack or entropy source failure.
+          impact: "CRITICAL: All encryption security compromised"
+          action: |
+            IMMEDIATE ACTIONS REQUIRED:
+            1. Activate quantum-resistant fallback
+            2. Emergency key rotation on all systems
+            3. Isolate quantum RNG hardware
+            4. Notify quantum security team
+          runbook: "https://runbooks.eidolon.ai/quantum-emergency"
+      
+      - alert: SideChannelAttackDetected
+        expr: |
+          eidolon_side_channel_score > 0.85
+          and eidolon_timing_regularity > 0.8
+        for: 1m
+        labels:
+          severity: critical
+          subsystem: quantum
+          attack_type: side_channel
+        annotations:
+          title: "Quantum Side-Channel Attack Detected"
+          summary: "Side-channel attack indicators detected with score {{ $value }}"
+          description: "Timing patterns suggest side-channel attack attempt on quantum cryptography."
+      
+      - alert: PostQuantumAlgorithmFailure
+        expr: |
+          eidolon_pq_algorithm_health < 0.3
+          and eidolon_classical_fallback_active == 0
+        for: 5m
+        labels:
+          severity: high
+          subsystem: quantum
+        annotations:
+          title: "Post-Quantum Algorithm Health Degraded"
+          summary: "Post-quantum algorithm health at {{ $value }}%"
+          description: "Post-quantum cryptographic algorithms showing degraded performance or errors."
+
+  # Cognitive Security Rules
+  - group: cognitive-security
+    name: cognitive_security_monitoring
+    interval: 30s
+    rules:
+      - alert: CognitiveHijackingAttempt
+        expr: |
+          eidolon_cognitive_hijacking_score > 0.8
+          and eidolon_attention_disruption > 0.7
+        for: 1m
+        labels:
+          severity: high
+          subsystem: cognitive
+          threat_type: hijacking
+        annotations:
+          title: "Cognitive Hijacking Attempt Detected"
+          summary: "Cognitive hijacking score {{ $value }} with attention disruption {{ $labels.attention }}"
+          description: "Patterns indicate attempt to hijack cognitive processes or manipulate decisions."
+          impact: "User cognitive autonomy compromised"
+          action: "1. Activate cognitive quarantine\n2. Alert user\n3. Log forensic data"
+          runbook: "https://runbooks.eidomon.ai/cognitive-hijacking"
+      
+      - alert: DecisionManipulationPattern
+        expr: |
+          eidolon_decision_latency_anomaly > 0.75
+          and eidolon_choice_pattern_consistency < 0.2
+        for: 2m
+        labels:
+          severity: medium
+          subsystem: cognitive
+        annotations:
+          title: "Decision Manipulation Patterns Detected"
+          summary: "Abnormal decision patterns detected"
+          description: "Decision latency and consistency patterns suggest possible manipulation attempts."
+      
+      - alert: PatternOverloadAttack
+        expr: |
+          eidolon_pattern_complexity > 0.9
+          and eidolon_cognitive_coherence < 0.2
+          and rate(eidolon_pattern_count[1m]) > 100
+        for: 30s
+        labels:
+          severity: high
+          subsystem: cognitive
+          attack_type: overload
+        annotations:
+          title: "Pattern Overload Attack Detected"
+          summary: "Pattern overload with complexity {{ $value }} and low coherence"
+          description: "Excessive pattern complexity with low coherence, possible denial-of-cognition attack."
+
+  # System-Wide Coordinated Attack Rules
+  - group: coordinated-attacks
+    name: coordinated_attack_detection
+    interval: 10s
+    rules:
+      - alert: CoordinatedMultiVectorAttack
+        expr: |
+          sum(
+            eidolon_neural_anomaly_score > 0.8,
+            eidolon_biometric_anomaly_score > 0.8,
+            eidolon_quantum_anomaly_score > 0.8,
+            eidolon_cognitive_anomaly_score > 0.8
+          ) >= 3
+        for: 20s
+        labels:
+          severity: critical
+          attack_type: coordinated
+          emergency_level: maximum
+        annotations:
+          title: "🚨 COORDINATED MULTI-VECTOR ATTACK DETECTED 🚨"
+          summary: "{{ $value }} subsystems under simultaneous attack"
+          description: |
+            CRITICAL EMERGENCY: Multiple subsystems show simultaneous high-level anomalies.
+            This indicates a sophisticated, coordinated attack campaign.
+          impact: "SYSTEM-WIDE SECURITY BREACH IMMINENT"
+          action: |
+            IMMEDIATE LOCKDOWN PROTOCOL:
+            1. FULL SYSTEM LOCKDOWN
+            2. EMERGENCY KEY ROTATION (ALL KEYS)
+            3. NETWORK ISOLATION
+            4. NOTIFY ALL SECURITY TEAMS
+            5. ACTIVATE INCIDENT COMMAND
+          runbook: "https://runbooks.eidolon.ai/coordinated-attack"
+      
+      - alert: TemporalAttackPattern
+        expr: |
+          avg_over_time(eidolon_temporal_correlation[5m]) > 0.9
+          and count_over_time(eidolon_anomaly_count[1m]) > 10
+        for: 1m
+        labels:
+          severity: high
+          attack_type: temporal
+        annotations:
+          title: "Temporal Attack Pattern Detected"
+          summary: "High temporal correlation {{ $value }} with frequent anomalies"
+          description: "Anomalies show temporal correlation pattern, suggesting timed attack sequence."
+
+  # Performance and Health Rules
+  - group: system-health
+    name: system_health_monitoring
+    interval: 1m
+    rules:
+      - alert: HighCognitiveProcessingLatency
+        expr: |
+          eidolon_cognitive_processing_latency_seconds > 5
+        for: 5m
+        labels:
+          severity: medium
+          subsystem: performance
+        annotations:
+          title: "High Cognitive Processing Latency"
+          summary: "Cognitive processing latency at {{ $value }}s"
+          description: "Cognitive processing latency exceeds acceptable threshold, impacting user experience."
+      
+      - alert: GPUMemoryPressure
+        expr: |
+          eidolon_gpu_memory_usage_percent > 90
+        for: 2m
+        labels:
+          severity: high
+          subsystem: hardware
+        annotations:
+          title: "GPU Memory Pressure High"
+          summary: "GPU memory usage at {{ $value }}%"
+          description: "GPU memory usage critically high, may impact neural processing performance."
+      
+      - alert: NeuralNetworkDegradation
+        expr: |
+          eidolon_neural_network_accuracy < 0.7
+          and rate(eidolon_neural_inference_errors[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: medium
+          subsystem: ai
+        annotations:
+          title: "Neural Network Performance Degraded"
+          summary: "Neural network accuracy at {{ $value }}%"
+          description: "Neural network showing degraded performance, may need retraining or adjustment."
+
+# Grafana Dashboard Configuration
+grafana_dashboards:
+  - name: "Quantum Security Dashboard"
+    uid: "eidolon-quantum-security"
+    version: 1
+    panels:
+      - title: "Quantum Entropy Levels"
+        type: "graph"
+        datasource: "Prometheus"
+        targets:
+          - expr: "eidolon_quantum_entropy"
+            legendFormat: "Quantum Entropy"
+          - expr: "eidolon_classical_entropy"
+            legendFormat: "Classical Entropy"
+          - expr: "eidolon_mixed_entropy"
+            legendFormat: "Mixed Entropy"
+        yaxes:
+          - min: 0
+            max: 1
+            format: "percent"
+        thresholds:
+          - value: 0.2
+            color: "red"
+            state: "alerting"
+          - value: 0.5
+            color: "yellow"
+            state: "warning"
+          - value: 0.8
+            color: "green"
+            state: "ok"
+      
+      - title: "Anomaly Score Heatmap"
+        type: "heatmap"
+        datasource: "Prometheus"
+        targets:
+          - expr: |
+              sum by (subsystem) (
+                eidolon_neural_anomaly_score > 0,
+                eidolon_biometric_anomaly_score > 0,
+                eidolon_quantum_anomaly_score > 0,
+                eidolon_cognitive_anomaly_score > 0
+              )
+        dataFormat: "time_series_buckets"
+        yAxis:
+          unit: "short"
+        color:
+          mode: "spectrum"
+          cardColor: "rgba(0, 0, 0, 0.1)"
+      
+      - title: "Attack Correlation Matrix"
+        type: "table"
+        datasource: "Prometheus"
+        targets:
+          - expr: |
+              label_join(
+                label_join(
+                  eidolon_attack_correlation{attack_type!=""},
+                  "correlation_pair",
+                  "_",
+                  "attack_type",
+                  "correlated_with"
+                ),
+                "correlation_value",
+                ": ",
+                "correlation_pair",
+                "value"
+              )
+        columns:
+          - text: "Attack Pair"
+            type: "string"
+          - text: "Correlation"
+            type: "number"
+            unit: "percent"
+        styles:
+          - pattern: ".*"
+            type: "hidden"
+          - pattern: "correlation_pair"
+            type: "string"
+          - pattern: "correlation_value"
+            type: "number"
+            unit: "percentunit"
+            thresholds: [0.3, 0.7]
+            colors: ["green", "orange", "red"]
+
+  - name: "Cognitive Security Dashboard"
+    uid: "eidolon-cognitive-security"
+    version: 1
+    panels:
+      - title: "Cognitive State Monitoring"
+        type: "stat"
+        datasource: "Prometheus"
+        targets:
+          - expr: "eidolon_cognitive_coherence"
+            refId: "A"
+        fieldConfig:
+          defaults:
+            unit: "percentunit"
+            thresholds:
+              steps:
+                - value: null
+                  color: "green"
+                - value: 0.3
+                  color: "red"
+        sparkline:
+          show: true
+      
+      - title: "Decision Pattern Analysis"
+        type: "timeseries"
+        datasource: "Prometheus"
+        targets:
+          - expr: "eidolon_decision_latency_seconds"
+            legendFormat: "Decision Latency"
+          - expr: "eidolon_uncertainty_level"
+            legendFormat: "Uncertainty"
+          - expr: "eidolon_curiosity_index"
+            legendFormat: "Curiosity"
+        unit: "s"
+
+# Incident Response Workflows
+incident_response:
+  - name: "Quantum Entropy Emergency"
+    trigger: "QuantumEntropyCollapse"
+    severity: "critical"
+    steps:
+      - name: "Immediate Isolation"
+        action: "isolate_quantum_hardware"
+        timeout: "10s"
+        retry: 3
+      
+      - name: "Emergency Key Rotation"
+        action: "rotate_all_keys"
+        timeout: "30s"
+        requires: ["immediate_isolation"]
+      
+      - name: "Activate Fallback Algorithms"
+        action: "activate_quantum_resistant_fallback"
+        timeout: "15s"
+      
+      - name: "Notify Quantum Security Team"
+        action: "notify_team"
+        team: "quantum_security"
+        priority: "immediate"
+        requires: ["emergency_key_rotation"]
+    
+    escalation:
+      - after: "1m"
+        action: "notify_cto"
+      - after: "5m"
+        action: "activate_incident_command"
+
+  - name: "Coordinated Attack Response"
+    trigger: "CoordinatedMultiVectorAttack"
+    severity: "critical"
+    steps:
+      - name: "Full System Lockdown"
+        action: "lockdown_system"
+        timeout: "5s"
+      
+      - name: "Network Isolation"
+        action: "isolate_network"
+        timeout: "10s"
+        requires: ["full_system_lockdown"]
+      
+      - name: "Forensic Data Capture"
+        action: "capture_forensic_data"
+        timeout: "30s"
+      
+      - name: "Activate Incident Command"
+        action: "activate_incident_command"
+        requires: ["network_isolation"]
+    
+    communication:
+      - channel: "security-war-room"
+        template: "coordinated_attack_alert"
+      - channel: "executive-briefing"
+        template: "executive_alert"
+      - external: true
+        to: "cert@eidolon.ai"
+        template: "external_coordinated_attack"
+
+# Automated Remediation Scripts
+remediation_scripts:
+  - name: "neural_pattern_quarantine.sh"
+    path: "/scripts/remediation/neural_quarantine.sh"
+    triggers: ["HighNeuralAnomalyScore", "NeuralPatternInconsistency"]
+    timeout: "30s"
+    parameters:
+      - name: "anomaly_score"
+        source: "$labels.value"
+      - name: "user_id"
+        source: "$labels.user"
+  
+  - name: "emergency_key_rotation.py"
+    path: "/scripts/remediation/key_rotation.py"
+    triggers: ["QuantumEntropyCollapse", "CoordinatedMultiVectorAttack"]
+    timeout: "60s"
+    parameters:
+      - name: "key_types"
+        value: "all"
+      - name: "emergency"
+        value: "true"
+  
+  - name: "cognitive_quarantine.js"
+    path: "/scripts/remediation/cognitive_quarantine.js"
+    triggers: ["CognitiveHijackingAttempt", "PatternOverloadAttack"]
+    timeout: "20s"
+    parameters:
+      - name: "quarantine_level"
+        value: "full"
+      - name: "notify_user"
+        value: "true"
+
+# Alert Templates
+templates:
+  email:
+    default:
+      subject: "[EIDOLON {{ .Status | toUpper }}] {{ .GroupLabels.alertname }}"
+      html: |
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+            .alert { border-left: 4px solid {{ if eq .Status "firing" }}#d9534f{{ else }}#5cb85c{{ end }}; 
+                     padding: 15px; background: #f8f9fa; margin: 10px 0; }
+            .critical { border-color: #d9534f; background: #f2dede; }
+            .warning { border-color: #f0ad4e; background: #fcf8e3; }
+            .info { border-color: #5bc0de; background: #d9edf7; }
+          </style>
+        </head>
+        <body>
+          <h2>EIDOLON Security Alert</h2>
+          <div class="alert {{ .Labels.severity }}">
+            <h3>{{ .Annotations.title }}</h3>
+            <p><strong>Status:</strong> {{ .Status | toUpper }}</p>
+            <p><strong>Severity:</strong> {{ .Labels.severity | toUpper }}</p>
+            <p><strong>Description:</strong> {{ .Annotations.description }}</p>
+            <p><strong>Impact:</strong> {{ .Annotations.impact }}</p>
+            <p><strong>Actions:</strong><br>{{ .Annotations.action | replace "\n" "<br>" }}</p>
+            <p><a href="{{ .Annotations.runbook }}">View Runbook</a></p>
+          </div>
+          <p><small>Alert generated at {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}</small></p>
+        </body>
+        </html>
+  
+  slack:
+    critical_alert:
+      title: "🚨 {{ .Annotations.title }}"
+      text: |
+        *Severity*: {{ .Labels.severity | toUpper }}
+        *Description*: {{ .Annotations.description }}
+        *Impact*: {{ .Annotations.impact }}
+        *Actions Required*:
+        {{ .Annotations.action }}
+        
+        <{{ .Annotations.runbook }}|View Runbook>
+      color: "danger"
+    
+    resolved_alert:
+      title: "✅ Resolved: {{ .Annotations.title }}"
+      text: "Alert resolved at {{ .EndsAt.Format \"15:04:05 UTC\" }}"
+      color: "good"
+
+# Monitoring Configuration
+monitoring:
+  exporters:
+    - name: "node-exporter"
+      port: 9100
+      path: "/metrics"
+    
+    - name: "eidolon-cognitive-exporter"
+      port: 9150
+      path: "/cognitive/metrics"
+      scrape_interval: "10s"
+    
+    - name: "eidolon-quantum-exporter"
+      port: 9160
+      path: "/quantum/metrics"
+      scrape_interval: "5s"
+    
+    - name: "eidolon-biometric-exporter"
+      port: 9170
+      path: "/biometric/metrics"
+      scrape_interval: "2s"
+  
+  retention:
+    time: 30d
+    size: 100GB
+  
+  remote_write:
+    - url: "https://monitoring.eidolon.ai/api/v1/write"
+      basic_auth:
+        username: "${METRICS_USER}"
+        password: "${METRICS_PASSWORD}"
+      queue_config:
+        capacity: 5000
+        max_shards: 100
+        min_shards: 10
+  
+  remote_read:
+    - url: "https://monitoring.eidolon.ai/api/v1/read"
+      read_recent: true
+
+# Health Checks
+health_checks:
+  - name: "quantum-entropy-health"
+    type: "http"
+    url: "http://localhost:9160/health"
+    interval: "30s"
+    timeout: "5s"
+    thresholds:
+      response_time: "2s"
+      success_rate: 0.95
+  
+  - name: "neural-processor-health"
+    type: "tcp"
+    host: "localhost"
+    port: 9150
+    interval: "15s"
+    timeout: "3s"
+  
+  - name: "alertmanager-health"
+    type: "http"
+    url: "http://alertmanager:9093/-/healthy"
+    interval: "1m"
+    timeout: "10s"
+
+# Backup and Retention
+backup:
+  alert_rules:
+    enabled: true
+    schedule: "0 2 * * *"  # Daily at 2 AM
+    retention: "P90D"
+    location: "s3://eidolon-backups/alerts/"
+  
+  dashboards:
+    enabled: true
+    schedule: "0 3 * * *"  # Daily at 3 AM
+    retention: "P180D"
+    location: "s3://eidolon-backups/dashboards/"
+  
+  configs:
+    enabled: true
+    schedule: "*/30 * * * *"  # Every 30 minutes
+    retention: "P30D"
+    location: "s3://eidolon-backups/configs/"

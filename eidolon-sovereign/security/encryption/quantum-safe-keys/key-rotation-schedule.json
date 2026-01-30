@@ -1,0 +1,435 @@
+{
+  "quantum-safe-keys/key-rotation-schedule.json": {
+    "version": "3.0.0",
+    "schema": "eidolon-quantum-key-rotation-v3",
+    "lastUpdated": "2024-01-15T00:00:00Z",
+    
+    "rotationPolicies": {
+      "masterKeys": {
+        "rotationInterval": "P90D", // ISO 8601 duration: 90 days
+        "earlyRotationThreshold": "P30D",
+        "maximumKeyAge": "P365D",
+        "rotationTrigger": "scheduled",
+        "quantumSafetyMargin": "P730D", // 2 years before quantum threat estimation
+        "gracePeriod": "P7D",
+        "emergencyRotationDelay": "PT1H"
+      },
+      
+      "sessionKeys": {
+        "rotationInterval": "PT4H",
+        "maximumUsage": 1000,
+        "dataLimit": "1GB",
+        "timeBasedRotation": true,
+        "usageBasedRotation": true,
+        "forwardSecrecyWindow": "P30D",
+        "ephemeralKeyLifetime": "PT15M"
+      },
+      
+      "biometricKeys": {
+        "rotationInterval": "P30D",
+        "perSessionRegeneration": true,
+        "hardwareBoundRotation": "P180D",
+        "biometricTemplateUpdate": "P90D",
+        "zeroTrustRotation": true,
+        "rotationOnSuspicion": true
+      },
+      
+      "auditKeys": {
+        "rotationInterval": "P180D",
+        "immutablePeriod": "P90D",
+        "archiveRotation": "P365D",
+        "legalHoldRotation": "P730D"
+      }
+    },
+    
+    "rotationTriggers": {
+      "automaticTriggers": [
+        {
+          "name": "timeBased",
+          "condition": "currentTime >= key.createdAt + rotationInterval",
+          "priority": "normal",
+          "action": "generateNewKey"
+        },
+        {
+          "name": "usageThreshold",
+          "condition": "key.usageCount >= maximumUsage",
+          "priority": "high",
+          "action": "immediateRotation"
+        },
+        {
+          "name": "quantumEvent",
+          "condition": "quantumThreatLevel >= 7",
+          "priority": "critical",
+          "action": "emergencyRotation"
+        },
+        {
+          "name": "securityIncident",
+          "condition": "detectedBreach == true",
+          "priority": "critical",
+          "action": "fullRotation"
+        },
+        {
+          "name": "algorithmDeprecation",
+          "condition": "algorithm.securityLevel < 256",
+          "priority": "high",
+          "action": "algorithmUpgrade"
+        }
+      ],
+      
+      "manualTriggers": [
+        {
+          "name": "administrativeRotation",
+          "authorization": "securityAdmin",
+          "approvalRequired": true,
+          "quorum": 2,
+          "action": "manualRotation"
+        },
+        {
+          "name": "regulatoryCompliance",
+          "authorization": "complianceOfficer",
+          "approvalRequired": true,
+          "action": "complianceRotation"
+        },
+        {
+          "name": "keySuspicion",
+          "authorization": "anyAdmin",
+          "approvalRequired": false,
+          "action": "suspicionRotation"
+        }
+      ]
+    },
+    
+    "rotationPhases": {
+      "phase1": {
+        "name": "keyGeneration",
+        "duration": "PT5M",
+        "cryptographicStrength": 512,
+        "quantumResistance": "level5",
+        "keySizes": {
+          "symmetric": 256,
+          "asymmetric": 4096,
+          "postQuantum": 1024,
+          "ellipticCurve": 384
+        },
+        "algorithms": [
+          "AES-256-GCM",
+          "ChaCha20-Poly1305",
+          "X25519",
+          "P-384",
+          "Kyber-1024",
+          "Dilithium5"
+        ]
+      },
+      
+      "phase2": {
+        "name": "keyDistribution",
+        "duration": "PT2M",
+        "distributionMethod": "encryptedBroadcast",
+        "redundancyFactor": 3,
+        "geographicDistribution": true,
+        "distributionNodes": [
+          "primary-us-east",
+          "secondary-eu-central",
+          "backup-ap-southeast"
+        ]
+      },
+      
+      "phase3": {
+        "name": "keyActivation",
+        "duration": "PT1M",
+        "activationStrategy": "gradualRollout",
+        "rolloutPercentage": 10,
+        "monitoringPeriod": "PT15M",
+        "rollbackThreshold": 0.05
+      },
+      
+      "phase4": {
+        "name": "keyRetirement",
+        "duration": "P7D",
+        "retentionPolicy": "encryptedArchive",
+        "decryptionKeys": "destroyedAfterRetention",
+        "auditTrail": "permanent",
+        "legalHold": "P10Y"
+      }
+    },
+    
+    "keyHierarchy": {
+      "level1": {
+        "name": "rootMasterKey",
+        "generation": "offlineHSM",
+        "storage": "airGappedHSM",
+        "backup": "physicalSafe",
+        "rotation": "manual",
+        "lifetime": "P5Y"
+      },
+      
+      "level2": {
+        "name": "domainMasterKeys",
+        "generation": "onlineHSM",
+        "storage": "cloudHSM",
+        "encryption": "rootMasterKey",
+        "rotation": "P180D",
+        "domains": [
+          "biometricEncryption",
+          "sessionManagement",
+          "auditLogging",
+          "userData"
+        ]
+      },
+      
+      "level3": {
+        "name": "operationalKeys",
+        "generation": "inMemory",
+        "storage": "ephemeral",
+        "encryption": "domainMasterKeys",
+        "rotation": "P30D",
+        "types": [
+          "encryptionKeys",
+          "signingKeys",
+          "authenticationKeys"
+        ]
+      },
+      
+      "level4": {
+        "name": "ephemeralKeys",
+        "generation": "perSession",
+        "storage": "sessionOnly",
+        "encryption": "operationalKeys",
+        "rotation": "perTransaction",
+        "forwardSecrecy": true
+      }
+    },
+    
+    "postQuantumTransition": {
+      "currentAlgorithm": "RSA-4096/ECDSA-P384",
+      "targetAlgorithm": "CRYSTALS-Kyber-1024",
+      "transitionStart": "2024-07-01T00:00:00Z",
+      "transitionComplete": "2026-01-01T00:00:00Z",
+      "hybridMode": true,
+      "fallbackSupport": "P5Y",
+      "migrationPhases": [
+        {
+          "phase": "preparation",
+          "duration": "P180D",
+          "actions": [
+            "algorithmTesting",
+            "interoperabilityValidation",
+            "performanceBenchmarking"
+          ]
+        },
+        {
+          "phase": "hybridDeployment",
+          "duration": "P365D",
+          "actions": [
+            "dualEncryption",
+            "gradualMigration",
+            "rollbackCapability"
+          ]
+        },
+        {
+          "phase": "fullMigration",
+          "duration": "P180D",
+          "actions": [
+            "legacyDisablement",
+            "finalValidation",
+            "archiveOldKeys"
+          ]
+        }
+      ]
+    },
+    
+    "complianceRequirements": {
+      "standards": [
+        "NIST.FIPS.140-3.Level4",
+        "NIST.SP.800-57",
+        "ISO.27001",
+        "GDPR.Article.32",
+        "HIPAA.SecurityRule",
+        "PCI.DSS.v4.0"
+      ],
+      
+      "auditRequirements": {
+        "rotationLogs": "immutable",
+        "keyGenerationProofs": "required",
+        "destructionCertificates": "required",
+        "thirdPartyVerification": "annual",
+        "penetrationTesting": "biannual"
+      },
+      
+      "legalRequirements": {
+        "dataRetention": "P7Y",
+        "subpoenaResponse": "PT24H",
+        "keyEscrow": "prohibited",
+        "governmentAccess": "warrantRequired",
+        "crossBorderTransfer": "encryptedOnly"
+      }
+    },
+    
+    "emergencyProcedures": {
+      "quantumBreakEvent": {
+        "responseTime": "PT1H",
+        "actions": [
+          "immediateKeyRotation",
+          "enablePostQuantumOnly",
+          "isolateLegacySystems",
+          "activateIncidentResponse"
+        ],
+        "notificationChain": [
+          "chiefSecurityOfficer",
+          "quantumThreatTeam",
+          "regulatoryBodies"
+        ]
+      },
+      
+      "keyCompromise": {
+        "responseTime": "PT15M",
+        "actions": [
+          "revokeAllRelatedKeys",
+          "initiateFullRotation",
+          "forensicAnalysis",
+          "legalNotification"
+        ],
+        "containmentProtocol": "quarantineAffectedSystems"
+      },
+      
+      "algorithmVulnerability": {
+        "responseTime": "PT4H",
+        "actions": [
+          "securityPatch",
+          "algorithmReplacement",
+          "vulnerabilityAssessment",
+          "compensationControls"
+        ],
+        "cveTracking": "automatic"
+      }
+    },
+    
+    "monitoringAndAlerting": {
+      "metrics": [
+        "keyAge",
+        "usageCount",
+        "encryptionOperations",
+        "decryptionFailures",
+        "rotationSuccessRate",
+        "quantumThreatLevel"
+      ],
+      
+      "alerts": [
+        {
+          "name": "keyRotationDue",
+          "threshold": "rotationInterval - P7D",
+          "severity": "warning",
+          "channel": ["email", "dashboard", "sms"]
+        },
+        {
+          "name": "keyExpired",
+          "threshold": "rotationInterval + P1D",
+          "severity": "critical",
+          "channel": ["pager", "dashboard", "email"]
+        },
+        {
+          "name": "quantumThreatElevated",
+          "threshold": "quantumThreatLevel >= 5",
+          "severity": "high",
+          "channel": ["securityTeam", "dashboard"]
+        },
+        {
+          "name": "rotationFailure",
+          "threshold": "successRate < 95%",
+          "severity": "critical",
+          "channel": ["pager", "adminConsole"]
+        }
+      ],
+      
+      "dashboards": [
+        "keyLifecycleView",
+        "quantumSafetyDashboard",
+        "complianceStatus",
+        "incidentResponse"
+      ]
+    },
+    
+    "cryptographicParameters": {
+      "randomnessSources": [
+        "hardwareRNG",
+        "quantumRNG",
+        "entropyPool",
+        "atmosphericNoise"
+      ],
+      
+      "keyDerivationFunctions": [
+        "HKDF-SHA512",
+        "Argon2id",
+        "scrypt"
+      ],
+      
+      "encryptionModes": [
+        "AES-256-GCM",
+        "ChaCha20-Poly1305",
+        "XChaCha20-Poly1305"
+      ],
+      
+      "signatureSchemes": [
+        "EdDSA-Ed448",
+        "ECDSA-P384",
+        "CRYSTALS-Dilithium5"
+      ],
+      
+      "keyExchangeProtocols": [
+        "X25519",
+        "X448",
+        "CRYSTALS-Kyber-1024",
+        "SIKE"
+      ]
+    },
+    
+    "regionalConsiderations": {
+      "regions": [
+        {
+          "name": "global",
+          "timezoneAwareRotation": true,
+          "peakAvoidance": true,
+          "maintenanceWindows": [
+            "Sunday 02:00-04:00 UTC",
+            "Wednesday 02:00-04:00 UTC"
+          ]
+        },
+        {
+          "name": "eu",
+          "gdprCompliance": true,
+          "dataSovereignty": true,
+          "keyStorage": "euOnly"
+        },
+        {
+          "name": "china",
+          "localAlgorithmRequirements": true,
+          "sm2Support": true,
+          "regulatoryApproval": "required"
+        }
+      ]
+    },
+    
+    "backupAndRecovery": {
+      "backupFrequency": "P1D",
+      "backupLocations": 3,
+      "geographicDistribution": true,
+      "encryptionAtRest": "AES-256-GCM",
+      "recoveryTimeObjective": "PT4H",
+      "recoveryPointObjective": "PT15M",
+      "disasterRecovery": {
+        "hotSite": true,
+        "coldSite": true,
+        "automatedFailover": true
+      }
+    },
+    
+    "testingAndValidation": {
+      "rotationDrills": "monthly",
+      "disasterRecoveryTests": "quarterly",
+      "cryptographicValidation": "continuous",
+      "interoperabilityTesting": "biannual",
+      "thirdPartyAudits": "annual",
+      "quantumResistanceTests": "biannual"
+    }
+  }
+}

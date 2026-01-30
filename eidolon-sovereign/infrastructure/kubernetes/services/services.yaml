@@ -1,0 +1,330 @@
+# EIDOLON Sovereign - Kubernetes Services
+# =========================================
+# Service definitions for internal and external access
+
+---
+# Frontend Service (LoadBalancer)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-frontend
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: frontend
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+spec:
+  type: LoadBalancer
+  selector:
+    app: eidolon-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: 443
+      protocol: TCP
+  sessionAffinity: None
+
+---
+# Frontend Service (ClusterIP for internal)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-frontend-internal
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+
+---
+# Backend API Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-backend
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: backend
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8000"
+    prometheus.io/path: "/metrics"
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+    - name: ws
+      port: 8001
+      targetPort: 8001
+      protocol: TCP
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 3600
+
+---
+# Backend Headless Service (for StatefulSet if needed)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-backend-headless
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: backend
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: eidolon-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+
+---
+# PostgreSQL Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-postgres
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP
+
+---
+# PostgreSQL Headless Service (for replication)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-postgres-headless
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: postgres
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: eidolon-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+
+---
+# Redis Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-redis
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379
+      protocol: TCP
+
+---
+# Redis Sentinel Service (for HA)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-redis-sentinel
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: redis-sentinel
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-redis-sentinel
+  ports:
+    - name: sentinel
+      port: 26379
+      targetPort: 26379
+      protocol: TCP
+
+---
+# Kafka Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-kafka
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: kafka
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-kafka
+  ports:
+    - name: broker
+      port: 9092
+      targetPort: 9092
+      protocol: TCP
+    - name: controller
+      port: 9093
+      targetPort: 9093
+      protocol: TCP
+
+---
+# Kafka Headless Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-kafka-headless
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: kafka
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: eidolon-kafka
+  ports:
+    - name: broker
+      port: 9092
+      targetPort: 9092
+    - name: controller
+      port: 9093
+      targetPort: 9093
+
+---
+# Zookeeper Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-zookeeper
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: zookeeper
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-zookeeper
+  ports:
+    - name: client
+      port: 2181
+      targetPort: 2181
+      protocol: TCP
+    - name: follower
+      port: 2888
+      targetPort: 2888
+      protocol: TCP
+    - name: election
+      port: 3888
+      targetPort: 3888
+      protocol: TCP
+
+---
+# Elasticsearch Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-elasticsearch
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: elasticsearch
+spec:
+  type: ClusterIP
+  selector:
+    app: eidolon-elasticsearch
+  ports:
+    - name: http
+      port: 9200
+      targetPort: 9200
+      protocol: TCP
+    - name: transport
+      port: 9300
+      targetPort: 9300
+      protocol: TCP
+
+---
+# Prometheus Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: prometheus
+spec:
+  type: ClusterIP
+  selector:
+    app: prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+      protocol: TCP
+
+---
+# Grafana Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: grafana
+spec:
+  type: ClusterIP
+  selector:
+    app: grafana
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      protocol: TCP
+
+---
+# AlertManager Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: alertmanager
+spec:
+  type: ClusterIP
+  selector:
+    app: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: 9093
+      protocol: TCP

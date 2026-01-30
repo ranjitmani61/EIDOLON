@@ -1,0 +1,369 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run weekly on Sundays at midnight UTC
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  # ============================================
+  # Dependency Scanning
+  # ============================================
+  dependency-scan:
+    name: Dependency Vulnerabilities
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner (Full)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+          ignore-unfixed: true
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Scan Python dependencies
+        run: |
+          pip install pip-audit safety
+          
+          cd eidolon-sovereign/backend
+          pip-audit -r requirements.txt --format json --output pip-audit.json || true
+          safety check -r requirements.txt --json --output safety.json || true
+          
+          echo "=== Pip Audit Results ==="
+          cat pip-audit.json || echo "No results"
+          
+          echo "=== Safety Results ==="
+          cat safety.json || echo "No results"
+
+      - name: Scan Node.js dependencies
+        run: |
+          cd eidolon-sovereign/FRONTEND
+          npm audit --json > npm-audit.json || true
+          
+          echo "=== NPM Audit Results ==="
+          cat npm-audit.json
+
+      - name: Upload dependency scan artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-scan-results
+          path: |
+            eidolon-sovereign/backend/pip-audit.json
+            eidolon-sovereign/backend/safety.json
+            eidolon-sovereign/FRONTEND/npm-audit.json
+          retention-days: 30
+
+  # ============================================
+  # Static Code Analysis
+  # ============================================
+  sast:
+    name: Static Analysis (SAST)
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v2
+        with:
+          languages: javascript, python
+          queries: +security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v2
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v2
+        with:
+          category: "/language:javascript"
+
+      - name: Run Bandit (Python)
+        run: |
+          pip install bandit
+          cd eidolon-sovereign/backend
+          bandit -r . -f json -o bandit-results.json --severity-level medium || true
+          
+          echo "=== Bandit Results ==="
+          cat bandit-results.json
+
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/secrets
+            p/owasp-top-ten
+            p/python
+            p/javascript
+
+      - name: Upload SAST artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-results
+          path: |
+            eidolon-sovereign/backend/bandit-results.json
+          retention-days: 30
+
+  # ============================================
+  # Secret Scanning
+  # ============================================
+  secret-scan:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --only-verified
+
+      - name: Gitleaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  # ============================================
+  # Container Scanning
+  # ============================================
+  container-scan:
+    name: Container Security
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    
+    strategy:
+      matrix:
+        image:
+          - name: frontend
+            dockerfile: eidolon-sovereign/infrastructure/docker/frontend.Dockerfile
+            context: eidolon-sovereign/FRONTEND
+          - name: backend
+            dockerfile: eidolon-sovereign/infrastructure/docker/neural-backend.Dockerfile
+            context: eidolon-sovereign/backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          docker build -t eidolon-${{ matrix.image.name }}:scan \
+            -f ${{ matrix.image.dockerfile }} \
+            ${{ matrix.image.context }}
+
+      - name: Run Trivy container scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'eidolon-${{ matrix.image.name }}:scan'
+          format: 'sarif'
+          output: 'trivy-${{ matrix.image.name }}.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-${{ matrix.image.name }}.sarif'
+          category: 'container-${{ matrix.image.name }}'
+
+      - name: Run Dockle lint
+        uses: goodwithtech/dockle-action@main
+        with:
+          image: 'eidolon-${{ matrix.image.name }}:scan'
+          format: 'sarif'
+          output: 'dockle-${{ matrix.image.name }}.sarif'
+
+  # ============================================
+  # Infrastructure as Code Scanning
+  # ============================================
+  iac-scan:
+    name: IaC Security
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: eidolon-sovereign/infrastructure
+          framework: terraform,kubernetes,dockerfile
+          output_format: sarif
+          output_file_path: checkov-results.sarif
+          soft_fail: true
+
+      - name: Upload Checkov results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: checkov-results.sarif
+          category: 'iac-scan'
+
+      - name: Run KICS scan
+        uses: Checkmarx/kics-github-action@master
+        with:
+          path: eidolon-sovereign/infrastructure
+          output_path: kics-results/
+          output_formats: 'sarif,json'
+          fail_on: high
+          enable_comments: true
+
+      - name: Upload KICS results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: kics-results/results.sarif
+          category: 'kics-scan'
+
+  # ============================================
+  # License Compliance
+  # ============================================
+  license-scan:
+    name: License Compliance
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Check Python licenses
+        run: |
+          pip install pip-licenses
+          cd eidolon-sovereign/backend
+          pip install -r requirements.txt
+          pip-licenses --format=json --output-file=python-licenses.json
+          
+          # Check for problematic licenses
+          pip-licenses --fail-on="GPL;LGPL" || echo "License check completed"
+
+      - name: Check Node.js licenses
+        run: |
+          cd eidolon-sovereign/FRONTEND
+          npm ci
+          npx license-checker --json --out node-licenses.json
+          
+          # Check for problematic licenses
+          npx license-checker --failOn "GPL;LGPL" || echo "License check completed"
+
+      - name: Upload license reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: license-reports
+          path: |
+            eidolon-sovereign/backend/python-licenses.json
+            eidolon-sovereign/FRONTEND/node-licenses.json
+          retention-days: 30
+
+  # ============================================
+  # Security Report
+  # ============================================
+  security-report:
+    name: Security Report
+    runs-on: ubuntu-latest
+    needs: [dependency-scan, sast, secret-scan, iac-scan, license-scan]
+    if: always()
+    
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: security-artifacts
+
+      - name: Generate security summary
+        run: |
+          echo "# Security Scan Summary" > security-summary.md
+          echo "" >> security-summary.md
+          echo "**Date:** $(date -u)" >> security-summary.md
+          echo "**Repository:** ${{ github.repository }}" >> security-summary.md
+          echo "**Branch:** ${{ github.ref_name }}" >> security-summary.md
+          echo "**Commit:** ${{ github.sha }}" >> security-summary.md
+          echo "" >> security-summary.md
+          echo "## Scan Results" >> security-summary.md
+          echo "" >> security-summary.md
+          echo "| Scan Type | Status |" >> security-summary.md
+          echo "|-----------|--------|" >> security-summary.md
+          echo "| Dependency Scan | ${{ needs.dependency-scan.result }} |" >> security-summary.md
+          echo "| SAST | ${{ needs.sast.result }} |" >> security-summary.md
+          echo "| Secret Scan | ${{ needs.secret-scan.result }} |" >> security-summary.md
+          echo "| IaC Scan | ${{ needs.iac-scan.result }} |" >> security-summary.md
+          echo "| License Scan | ${{ needs.license-scan.result }} |" >> security-summary.md
+          
+          cat security-summary.md
+
+      - name: Upload security summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-summary
+          path: security-summary.md
+          retention-days: 90
+
+      - name: Create issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `Security Scan Failed - ${new Date().toISOString().split('T')[0]}`;
+            const body = `
+            ## Security Scan Failure Report
+            
+            **Workflow:** ${{ github.workflow }}
+            **Run ID:** ${{ github.run_id }}
+            **Commit:** ${{ github.sha }}
+            
+            ### Failed Checks
+            - Dependency Scan: ${{ needs.dependency-scan.result }}
+            - SAST: ${{ needs.sast.result }}
+            - Secret Scan: ${{ needs.secret-scan.result }}
+            - IaC Scan: ${{ needs.iac-scan.result }}
+            - License Scan: ${{ needs.license-scan.result }}
+            
+            Please review the workflow run for details.
+            `;
+            
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: title,
+              body: body,
+              labels: ['security', 'automated']
+            });

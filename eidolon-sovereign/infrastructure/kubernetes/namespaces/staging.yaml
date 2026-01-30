@@ -1,0 +1,115 @@
+# EIDOLON SOVEREIGN - Staging Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-staging
+  labels:
+    app: eidolon
+    environment: staging
+    team: platform
+  annotations:
+    scheduler.alpha.kubernetes.io/defaultTolerations: '[{"operator": "Exists"}]'
+    openshift.io/description: "EIDOLON Staging Environment - Pre-production testing"
+    openshift.io/display-name: "EIDOLON Staging"
+---
+# Resource Quota for Staging
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: eidolon-staging-quota
+  namespace: eidolon-staging
+spec:
+  hard:
+    requests.cpu: "50"
+    requests.memory: 100Gi
+    limits.cpu: "100"
+    limits.memory: 200Gi
+    requests.nvidia.com/gpu: "4"
+    persistentvolumeclaims: "50"
+    pods: "200"
+    services: "50"
+    secrets: "100"
+    configmaps: "100"
+---
+# Limit Range for Staging
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: eidolon-staging-limits
+  namespace: eidolon-staging
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 1Gi
+      defaultRequest:
+        cpu: 250m
+        memory: 512Mi
+      max:
+        cpu: "8"
+        memory: 32Gi
+      min:
+        cpu: 50m
+        memory: 64Mi
+    - type: Pod
+      max:
+        cpu: "16"
+        memory: 64Gi
+    - type: PersistentVolumeClaim
+      max:
+        storage: 200Gi
+      min:
+        storage: 1Gi
+---
+# Network Policy - Similar to production but less strict
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: eidolon-staging
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# Allow ingress from ingress controller
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress
+  namespace: eidolon-staging
+spec:
+  podSelector:
+    matchLabels:
+      app: eidolon
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              environment: staging
+---
+# Allow all egress in staging
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress
+  namespace: eidolon-staging
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector: {}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32  # Block metadata service

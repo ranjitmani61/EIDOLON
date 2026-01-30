@@ -1,0 +1,85 @@
+# Real-Time Intent Prediction Subscription
+# GraphQL subscription for receiving live intent predictions
+
+subscription OnIntentPredicted($userId: ID!) {
+  intentPredicted(userId: $userId) {
+    id
+    userId
+    sessionId
+    predictedIntent
+    intentCategory
+    confidenceScore
+    contextData
+    behavioralSignals
+    predictedAt
+    metadata
+  }
+}
+
+# Subscribe to cognitive state changes
+subscription OnCognitiveStateUpdated($userId: ID!) {
+  cognitiveStateUpdated(userId: $userId) {
+    userId
+    cognitiveLoad
+    focusScore
+    stressLevel
+    engagementLevel
+    measuredAt
+    recommendations
+  }
+}
+
+# Subscribe to pattern detections
+subscription OnPatternDetected($userId: ID!) {
+  patternDetected(userId: $userId) {
+    id
+    userId
+    sessionId
+    patternType
+    patternData
+    confidenceScore
+    detectedAt
+    features
+    visualData
+  }
+}
+
+# Subscribe to hesitation events
+subscription OnHesitationDetected($userId: ID!) {
+  hesitationDetected(userId: $userId) {
+    userId
+    sessionId
+    hesitationScore
+    uncertaintyLevel
+    detectedAt
+    cursorPath {
+      x
+      y
+      timestamp
+    }
+    hesitationPoints {
+      x
+      y
+      timestamp
+      intensity
+    }
+    duration
+    metadata
+  }
+}
+
+# Subscribe to real-time biometric data
+subscription OnBiometricUpdate($userId: ID!) {
+  biometricUpdate(userId: $userId) {
+    userId
+    sessionId
+    heartRate
+    hrv
+    skinConductance
+    pupilDiameter
+    blinkRate
+    breathingRate
+    timestamp
+    sampleQuality
+  }
+}

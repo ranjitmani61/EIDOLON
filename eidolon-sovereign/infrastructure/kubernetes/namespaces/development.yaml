@@ -1,0 +1,85 @@
+# EIDOLON SOVEREIGN - Development Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eidolon-development
+  labels:
+    app: eidolon
+    environment: development
+    team: platform
+  annotations:
+    scheduler.alpha.kubernetes.io/defaultTolerations: '[{"operator": "Exists"}]'
+    openshift.io/description: "EIDOLON Development Environment"
+    openshift.io/display-name: "EIDOLON Dev"
+---
+# Resource Quota for Development
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: eidolon-dev-quota
+  namespace: eidolon-development
+spec:
+  hard:
+    requests.cpu: "10"
+    requests.memory: 20Gi
+    limits.cpu: "20"
+    limits.memory: 40Gi
+    persistentvolumeclaims: "20"
+    pods: "50"
+    services: "20"
+    secrets: "50"
+    configmaps: "50"
+---
+# Limit Range for Development
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: eidolon-dev-limits
+  namespace: eidolon-development
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 512Mi
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      max:
+        cpu: "4"
+        memory: 8Gi
+      min:
+        cpu: 50m
+        memory: 64Mi
+    - type: Pod
+      max:
+        cpu: "8"
+        memory: 16Gi
+    - type: PersistentVolumeClaim
+      max:
+        storage: 50Gi
+      min:
+        storage: 1Gi
+---
+# Network Policy - Allow all internal traffic in dev
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-internal
+  namespace: eidolon-development
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              environment: development
+  egress:
+    - to:
+        - namespaceSelector: {}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0

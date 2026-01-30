@@ -1,0 +1,50 @@
+{
+  "name": "@eidolon-sovereign/genesis-void",
+  "version": "2.1.0",
+  "description": "Digital organism that renders the internet obsolete through cognitive symbiosis",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3000 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:e2e": "playwright test",
+    "lint": "eslint src --ext .js,.jsx,.ts,.tsx",
+    "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,css,json}\"",
+    "analyze": "vite build --mode analyze"
+  },
+  "dependencies": {
+    "@webgpu/types": "^0.1.40",
+    "three": "^0.160.0",
+    "gsap": "^3.12.5",
+    "mitt": "^3.0.1",
+    "idb": "^8.0.0",
+    "workbox-window": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "vite": "^5.0.12",
+    "vite-plugin-pwa": "^0.17.5",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.2.4",
+    "vitest": "^1.2.1",
+    "@playwright/test": "^1.41.1",
+    "@types/three": "^0.160.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "cognitive-computing",
+    "quantum-interface",
+    "biometric-tracking",
+    "neural-rendering",
+    "telepathic-ux",
+    "sovereign-ai"
+  ],
+  "author": "EIDOLON Architects",
+  "license": "AGPL-3.0-or-later"
+}

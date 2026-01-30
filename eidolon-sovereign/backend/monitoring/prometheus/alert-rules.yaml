@@ -1,0 +1,394 @@
+# EIDOLON Alert Rules
+# Prometheus alerting rules for cognitive system monitoring
+
+groups:
+  - name: eidolon-system-alerts
+    interval: 30s
+    rules:
+      # System Resource Alerts
+      - alert: HighCPULoad
+        expr: avg(rate(eidolon_cpu_usage_percent{process="system"}[5m])) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+          service: eidolon
+        annotations:
+          summary: "High CPU load detected"
+          description: "System CPU load is above 80% for 5 minutes. Current value: {{ $value }}%"
+          runbook: "https://eidolon.runbook.com/high-cpu-load"
+          dashboard: "https://grafana.eidolon.com/d/system-overview"
+      
+      - alert: HighMemoryUsage
+        expr: eidolon_memory_usage_bytes{process="system", memory_type="used"} / eidolon_memory_usage_bytes{process="system", memory_type="total"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+          service: eidolon
+        annotations:
+          summary: "High memory usage detected"
+          description: "System memory usage is above 90% for 5 minutes. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/high-memory-usage"
+          dashboard: "https://grafana.eidolon.com/d/system-overview"
+      
+      - alert: DiskSpaceCritical
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs"})) > 0.95
+        for: 5m
+        labels:
+          severity: critical
+          component: system
+          service: eidolon
+        annotations:
+          summary: "Critical disk space usage"
+          description: "Disk space is above 95% on {{ $labels.instance }} mount {{ $labels.mountpoint }}. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/disk-space-critical"
+          dashboard: "https://grafana.eidolon.com/d/system-overview"
+
+  - name: eidolon-cognitive-alerts
+    interval: 30s
+    rules:
+      # Cognitive System Alerts
+      - alert: NoActiveUsers
+        expr: eidolon_active_users < 1
+        for: 10m
+        labels:
+          severity: warning
+          component: cognitive
+          service: eidolon
+        annotations:
+          summary: "No active users detected"
+          description: "No active users for 10 minutes. System may be experiencing issues."
+          runbook: "https://eidolon.runbook.com/no-active-users"
+          dashboard: "https://grafana.eidolon.com/d/cognitive-load"
+      
+      - alert: HighCognitiveLoad
+        expr: avg_over_time(eidolon_cognitive_load{session_id="average", load_type="system"}[5m]) > 0.8
+        for: 3m
+        labels:
+          severity: warning
+          component: cognitive
+          service: eidolon
+        annotations:
+          summary: "High cognitive load detected"
+          description: "Average cognitive load is above 80% for 3 minutes. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/high-cognitive-load"
+          dashboard: "https://grafana.eidolon.com/d/cognitive-load"
+      
+      - alert: LowCollectiveCoherence
+        expr: eidolon_collective_coherence < 0.3
+        for: 5m
+        labels:
+          severity: warning
+          component: cognitive
+          service: eidolon
+        annotations:
+          summary: "Low collective coherence"
+          description: "Collective cognitive coherence is below 30% for 5 minutes. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/low-collective-coherence"
+          dashboard: "https://grafana.eidolon.com/d/cognitive-load"
+      
+      - alert: IntentDetectionFailure
+        expr: rate(eidolon_intent_detections_total{confidence_level="low"}[5m]) / rate(eidolon_intent_detections_total[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          component: cognitive
+          service: eidolon
+        annotations:
+          summary: "High intent detection failure rate"
+          description: "More than 50% of intent detections have low confidence for 2 minutes. Current failure rate: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/intent-detection-failure"
+          dashboard: "https://grafana.eidolon.com/d/user-intent-flow"
+
+  - name: eidolon-pipeline-alerts
+    interval: 30s
+    rules:
+      # Pipeline Alerts
+      - alert: PipelineProcessingLag
+        expr: eidolon_pipeline_queue_depth > 1000
+        for: 2m
+        labels:
+          severity: warning
+          component: pipeline
+          service: eidolon
+        annotations:
+          summary: "Pipeline processing lag detected"
+          description: "Pipeline queue depth exceeds 1000 messages for 2 minutes. Current depth: {{ $value }}"
+          runbook: "https://eidolon.runbook.com/pipeline-lag"
+          dashboard: "https://grafana.eidolon.com/d/pipeline-monitoring"
+      
+      - alert: HighPipelineErrorRate
+        expr: rate(eidolon_pipeline_errors_total[5m]) > 10
+        for: 1m
+        labels:
+          severity: critical
+          component: pipeline
+          service: eidolon
+        annotations:
+          summary: "High pipeline error rate"
+          description: "Pipeline error rate exceeds 10 errors per minute for 1 minute. Current rate: {{ $value }} errors/min"
+          runbook: "https://eidolon.runbook.com/pipeline-errors"
+          dashboard: "https://grafana.eidolon.com/d/pipeline-monitoring"
+      
+      - alert: KafkaConsumerLag
+        expr: eidolon_kafka_consumer_lag > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: pipeline
+          service: eidolon
+        annotations:
+          summary: "Kafka consumer lag detected"
+          description: "Kafka consumer lag exceeds 1000 messages for 5 minutes. Current lag: {{ $value }} messages"
+          runbook: "https://eidolon.runbook.com/kafka-lag"
+          dashboard: "https://grafana.eidolon.com/d/pipeline-monitoring"
+      
+      - alert: RedisHighLatency
+        expr: histogram_quantile(0.95, rate(eidolon_redis_latency_seconds_bucket[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+          component: pipeline
+          service: eidolon
+        annotations:
+          summary: "Redis high latency detected"
+          description: "Redis 95th percentile latency exceeds 100ms for 2 minutes. Current latency: {{ $value | humanizeDuration }}"
+          runbook: "https://eidolon.runbook.com/redis-latency"
+          dashboard: "https://grafana.eidolon.com/d/pipeline-monitoring"
+
+  - name: eidolon-gpu-alerts
+    interval: 30s
+    rules:
+      # GPU Alerts
+      - alert: GPUHighUtilization
+        expr: eidolon_gpu_utilization_percent > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: gpu
+          service: eidolon
+        annotations:
+          summary: "High GPU utilization"
+          description: "GPU utilization is above 90% for 5 minutes on GPU {{ $labels.gpu_id }}. Current value: {{ $value }}%"
+          runbook: "https://eidolon.runbook.com/gpu-utilization"
+          dashboard: "https://grafana.eidolon.com/d/gpu-utilization"
+      
+      - alert: GPUHighTemperature
+        expr: eidolon_gpu_temperature_celsius > 85
+        for: 2m
+        labels:
+          severity: critical
+          component: gpu
+          service: eidolon
+        annotations:
+          summary: "High GPU temperature"
+          description: "GPU temperature is above 85°C for 2 minutes on GPU {{ $labels.gpu_id }}. Current value: {{ $value }}°C"
+          runbook: "https://eidolon.runbook.com/gpu-temperature"
+          dashboard: "https://grafana.eidolon.com/d/gpu-utilization"
+      
+      - alert: GPUHighMemoryUsage
+        expr: eidolon_gpu_memory_usage_bytes{memory_type="used"} / eidolon_gpu_memory_usage_bytes{memory_type="total"} > 0.95
+        for: 5m
+        labels:
+          severity: warning
+          component: gpu
+          service: eidolon
+        annotations:
+          summary: "High GPU memory usage"
+          description: "GPU memory usage is above 95% for 5 minutes on GPU {{ $labels.gpu_id }}. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/gpu-memory"
+          dashboard: "https://grafana.eidolon.com/d/gpu-utilization"
+      
+      - alert: ModelInferenceSlow
+        expr: histogram_quantile(0.95, rate(eidolon_model_inference_seconds_bucket[5m])) > 2
+        for: 2m
+        labels:
+          severity: warning
+          component: gpu
+          service: eidolon
+        annotations:
+          summary: "Slow model inference"
+          description: "Model inference 95th percentile latency exceeds 2 seconds for 2 minutes. Current latency: {{ $value | humanizeDuration }}"
+          runbook: "https://eidolon.runbook.com/model-inference"
+          dashboard: "https://grafana.eidolon.com/d/gpu-utilization"
+
+  - name: eidolon-service-alerts
+    interval: 30s
+    rules:
+      # Service Health Alerts
+      - alert: ServiceDown
+        expr: up{job=~"eidolon.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: service
+          service: eidolon
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Service {{ $labels.job }} on {{ $labels.instance }} has been down for 1 minute."
+          runbook: "https://eidolon.runbook.com/service-down"
+          dashboard: "https://grafana.eidolon.com/d/service-health"
+      
+      - alert: HighServiceErrorRate
+        expr: rate(http_requests_total{job=~"eidolon.*", status=~"5.."}[5m]) / rate(http_requests_total{job=~"eidolon.*"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          component: service
+          service: eidolon
+        annotations:
+          summary: "High service error rate"
+          description: "Service {{ $labels.job }} error rate exceeds 5% for 2 minutes. Current rate: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/service-errors"
+          dashboard: "https://grafana.eidolon.com/d/service-health"
+      
+      - alert: HighServiceLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=~"eidolon.*"}[5m])) > 1
+        for: 2m
+        labels:
+          severity: warning
+          component: service
+          service: eidolon
+        annotations:
+          summary: "High service latency"
+          description: "Service {{ $labels.job }} 95th percentile latency exceeds 1 second for 2 minutes. Current latency: {{ $value | humanizeDuration }}"
+          runbook: "https://eidolon.runbook.com/service-latency"
+          dashboard: "https://grafana.eidolon.com/d/service-health"
+
+  - name: eidolon-business-alerts
+    interval: 1m
+    rules:
+      # Business/User Experience Alerts
+      - alert: UserEngagementDrop
+        expr: avg_over_time(eidolon_user_engagement_score[30m]) < avg_over_time(eidolon_user_engagement_score[6h] offset 30m) * 0.7
+        for: 30m
+        labels:
+          severity: warning
+          component: business
+          service: eidolon
+        annotations:
+          summary: "User engagement drop detected"
+          description: "User engagement has dropped by more than 30% compared to 6 hours ago. Current: {{ $value }}, Previous: {{ $value * 1.43 }}"
+          runbook: "https://eidolon.runbook.com/user-engagement-drop"
+          dashboard: "https://grafana.eidolon.com/d/user-intent-flow"
+      
+      - alert: AttentionSpanDecrease
+        expr: avg_over_time(eidolon_user_attention_span_sum[1h]) / avg_over_time(eidolon_user_attention_span_count[1h]) < avg_over_time(eidolon_user_attention_span_sum[6h] offset 1h) / avg_over_time(eidolon_user_attention_span_count[6h] offset 1h) * 0.8
+        for: 1h
+        labels:
+          severity: warning
+          component: business
+          service: eidolon
+        annotations:
+          summary: "Attention span decrease detected"
+          description: "Average user attention span has decreased by more than 20% compared to 6 hours ago."
+          runbook: "https://eidolon.runbook.com/attention-span"
+          dashboard: "https://grafana.eidolon.com/d/user-intent-flow"
+      
+      - alert: CollectiveIntelligenceLoss
+        expr: eidolon_collective_synchronization < 0.2
+        for: 15m
+        labels:
+          severity: warning
+          component: business
+          service: eidolon
+        annotations:
+          summary: "Collective intelligence loss"
+          description: "Collective synchronization has dropped below 20% for 15 minutes. Current value: {{ $value | humanizePercentage }}"
+          runbook: "https://eidolon.runbook.com/collective-intelligence"
+          dashboard: "https://grafana.eidolon.com/d/cognitive-load"
+
+  - name: eidolon-prediction-alerts
+    interval: 5m
+    rules:
+      # Predictive Alerts
+      - alert: PredictiveSystemOverload
+        expr: predict_linear(eidolon_cpu_usage_percent{process="system"}[1h], 3600) > 95
+        labels:
+          severity: warning
+          component: predictive
+          service: eidolon
+        annotations:
+          summary: "System overload predicted"
+          description: "System is predicted to reach 95% CPU utilization within 1 hour based on current trend."
+          runbook: "https://eidolon.runbook.com/predictive-overload"
+          dashboard: "https://grafana.eidolon.com/d/system-overview"
+      
+      - alert: PredictiveMemoryExhaustion
+        expr: predict_linear(eidolon_memory_usage_bytes{process="system", memory_type="used"}[2h], 7200) / eidolon_memory_usage_bytes{process="system", memory_type="total"} > 0.95
+        labels:
+          severity: warning
+          component: predictive
+          service: eidolon
+        annotations:
+          summary: "Memory exhaustion predicted"
+          description: "System memory is predicted to reach 95% utilization within 2 hours based on current trend."
+          runbook: "https://eidolon.runbook.com/predictive-memory"
+          dashboard: "https://grafana.eidolon.com/d/system-overview"
+
+# Alert routing and notification configuration
+route:
+  group_by: ['alertname', 'severity', 'component', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'default-receiver'
+  
+  routes:
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 30m
+      
+    - match:
+        component: gpu
+      receiver: 'gpu-team'
+      
+    - match:
+        component: cognitive
+      receiver: 'cognitive-team'
+      
+    - match:
+        component: pipeline
+      receiver: 'pipeline-team'
+
+receivers:
+  - name: 'default-receiver'
+    webhook_configs:
+      - url: 'http://alertmanager.eidolon.com/api/v1/alerts'
+        send_resolved: true
+        
+  - name: 'critical-alerts'
+    pagerduty_configs:
+      - routing_key: '${PD_ROUTING_KEY}'
+        severity: 'critical'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#alerts-critical'
+        title: '{{ template "slack.default.title" . }}'
+        text: '{{ template "slack.default.text" . }}'
+        
+  - name: 'gpu-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#gpu-alerts'
+        
+  - name: 'cognitive-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#cognitive-alerts'
+        
+  - name: 'pipeline-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#pipeline-alerts'
+        
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'component']

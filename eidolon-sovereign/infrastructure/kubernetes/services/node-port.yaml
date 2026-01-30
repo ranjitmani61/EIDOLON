@@ -1,0 +1,144 @@
+# EIDOLON SOVEREIGN - NodePort Services
+# For development and debugging purposes
+# Use LoadBalancer or Ingress for production
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-frontend-nodeport
+  namespace: eidolon-development
+  labels:
+    app: eidolon
+    component: frontend
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30080
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: frontend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-api-nodeport
+  namespace: eidolon-development
+  labels:
+    app: eidolon
+    component: neural-processor
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      nodePort: 30800
+      protocol: TCP
+    - name: websocket
+      port: 8001
+      targetPort: 8001
+      nodePort: 30801
+      protocol: TCP
+    - name: metrics
+      port: 9090
+      targetPort: 9090
+      nodePort: 30909
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: neural-processor
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-redis-nodeport
+  namespace: eidolon-development
+  labels:
+    app: eidolon
+    component: redis
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379
+      nodePort: 30637
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: redis
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-postgres-nodeport
+  namespace: eidolon-development
+  labels:
+    app: eidolon
+    component: postgresql
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: 5432
+      nodePort: 30543
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: postgresql
+---
+# Staging NodePort services (for QA testing)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-frontend-nodeport
+  namespace: eidolon-staging
+  labels:
+    app: eidolon
+    component: frontend
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 31080
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: frontend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-api-nodeport
+  namespace: eidolon-staging
+  labels:
+    app: eidolon
+    component: neural-processor
+    exposure: nodeport
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      nodePort: 31800
+      protocol: TCP
+    - name: websocket
+      port: 8001
+      targetPort: 8001
+      nodePort: 31801
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: neural-processor

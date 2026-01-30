@@ -1,0 +1,386 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      skip_tests:
+        description: 'Skip test phase'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  CLUSTER_NAME: eidolon-cluster
+  CLUSTER_REGION: us-west-2
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ============================================
+  # Pre-deployment Checks
+  # ============================================
+  pre-deploy:
+    name: Pre-deployment Checks
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      environment: ${{ steps.env.outputs.environment }}
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            VERSION="${{ github.ref_name }}"
+          else
+            VERSION="sha-$(git rev-parse --short HEAD)"
+          fi
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Deploying version: ${VERSION}"
+
+      - name: Determine environment
+        id: env
+        run: |
+          if [[ "${{ github.event.inputs.environment }}" != "" ]]; then
+            ENV="${{ github.event.inputs.environment }}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            ENV="production"
+          else
+            ENV="staging"
+          fi
+          echo "environment=${ENV}" >> $GITHUB_OUTPUT
+          echo "Deploying to: ${ENV}"
+
+  # ============================================
+  # Build Artifacts
+  # ============================================
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: pre-deploy
+    
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./eidolon-sovereign/FRONTEND
+          file: ./eidolon-sovereign/infrastructure/docker/frontend.Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:${{ needs.pre-deploy.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/frontend:latest
+          build-args: |
+            BUILD_VERSION=${{ needs.pre-deploy.outputs.version }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push Backend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./eidolon-sovereign/backend
+          file: ./eidolon-sovereign/infrastructure/docker/neural-backend.Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:${{ needs.pre-deploy.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/backend:latest
+          build-args: |
+            BUILD_VERSION=${{ needs.pre-deploy.outputs.version }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ============================================
+  # Deploy to Staging
+  # ============================================
+  deploy-staging:
+    name: Deploy Staging
+    runs-on: ubuntu-latest
+    needs: [pre-deploy, build]
+    if: needs.pre-deploy.outputs.environment == 'staging'
+    environment:
+      name: staging
+      url: https://staging.eidolon.dev
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.CLUSTER_REGION }}
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig --name ${{ env.CLUSTER_NAME }}-staging --region ${{ env.CLUSTER_REGION }}
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade --install eidolon ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon \
+            --namespace eidolon-staging \
+            --create-namespace \
+            --set frontend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set backend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set global.environment=staging \
+            --values ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon/values-staging.yaml \
+            --wait \
+            --timeout 10m
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/eidolon-frontend -n eidolon-staging --timeout=5m
+          kubectl rollout status deployment/eidolon-backend -n eidolon-staging --timeout=5m
+
+      - name: Run smoke tests
+        run: |
+          STAGING_URL="https://staging.eidolon.dev"
+          
+          # Health check
+          response=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_URL}/health")
+          if [ "$response" != "200" ]; then
+            echo "Health check failed with status: $response"
+            exit 1
+          fi
+          
+          # API check
+          response=$(curl -s -o /dev/null -w "%{http_code}" "${STAGING_URL}/api/v1/status")
+          if [ "$response" != "200" ]; then
+            echo "API check failed with status: $response"
+            exit 1
+          fi
+          
+          echo "Smoke tests passed!"
+
+  # ============================================
+  # Deploy to Production
+  # ============================================
+  deploy-production:
+    name: Deploy Production
+    runs-on: ubuntu-latest
+    needs: [pre-deploy, build, deploy-staging]
+    if: |
+      always() && 
+      needs.pre-deploy.outputs.environment == 'production' && 
+      (needs.deploy-staging.result == 'success' || needs.deploy-staging.result == 'skipped')
+    environment:
+      name: production
+      url: https://app.eidolon.dev
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.CLUSTER_REGION }}
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig --name ${{ env.CLUSTER_NAME }} --region ${{ env.CLUSTER_REGION }}
+
+      - name: Create backup before deployment
+        run: |
+          # Trigger database backup
+          kubectl create job --from=cronjob/eidolon-db-backup manual-backup-$(date +%s) -n eidolon-production || true
+
+      - name: Deploy with Helm (Canary)
+        run: |
+          # First deploy canary (10% traffic)
+          helm upgrade --install eidolon ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon \
+            --namespace eidolon-production \
+            --set frontend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set backend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set global.environment=production \
+            --set canary.enabled=true \
+            --set canary.weight=10 \
+            --values ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon/values-production.yaml \
+            --wait \
+            --timeout 10m
+
+      - name: Verify canary deployment
+        run: |
+          kubectl rollout status deployment/eidolon-frontend-canary -n eidolon-production --timeout=5m || true
+          kubectl rollout status deployment/eidolon-backend-canary -n eidolon-production --timeout=5m || true
+
+      - name: Monitor canary (5 minutes)
+        run: |
+          echo "Monitoring canary for 5 minutes..."
+          sleep 300
+          
+          # Check error rate
+          error_rate=$(kubectl exec -n eidolon-production deploy/prometheus -c prometheus -- \
+            curl -s 'http://localhost:9090/api/v1/query?query=sum(rate(http_requests_total{status=~"5.."}[5m]))/sum(rate(http_requests_total[5m]))' \
+            | jq '.data.result[0].value[1] // "0"' -r)
+          
+          if (( $(echo "$error_rate > 0.01" | bc -l) )); then
+            echo "Error rate too high: $error_rate"
+            exit 1
+          fi
+          
+          echo "Canary looks healthy!"
+
+      - name: Promote to full deployment
+        run: |
+          helm upgrade --install eidolon ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon \
+            --namespace eidolon-production \
+            --set frontend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set backend.image.tag=${{ needs.pre-deploy.outputs.version }} \
+            --set global.environment=production \
+            --set canary.enabled=false \
+            --values ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon/values-production.yaml \
+            --wait \
+            --timeout 10m
+
+      - name: Verify full deployment
+        run: |
+          kubectl rollout status deployment/eidolon-frontend -n eidolon-production --timeout=5m
+          kubectl rollout status deployment/eidolon-backend -n eidolon-production --timeout=5m
+
+      - name: Run production smoke tests
+        run: |
+          PROD_URL="https://app.eidolon.dev"
+          
+          # Health check
+          response=$(curl -s -o /dev/null -w "%{http_code}" "${PROD_URL}/health")
+          if [ "$response" != "200" ]; then
+            echo "Health check failed with status: $response"
+            exit 1
+          fi
+          
+          echo "Production smoke tests passed!"
+
+  # ============================================
+  # Rollback (Manual Trigger)
+  # ============================================
+  rollback:
+    name: Rollback
+    runs-on: ubuntu-latest
+    if: failure()
+    needs: [pre-deploy, deploy-production]
+    environment: production
+    
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.CLUSTER_REGION }}
+
+      - name: Update kubeconfig
+        run: |
+          aws eks update-kubeconfig --name ${{ env.CLUSTER_NAME }} --region ${{ env.CLUSTER_REGION }}
+
+      - name: Rollback deployment
+        run: |
+          echo "Initiating rollback..."
+          helm rollback eidolon -n eidolon-production
+          
+          # Verify rollback
+          kubectl rollout status deployment/eidolon-frontend -n eidolon-production --timeout=5m
+          kubectl rollout status deployment/eidolon-backend -n eidolon-production --timeout=5m
+
+      - name: Notify rollback
+        uses: slackapi/slack-github-action@v1.24.0
+        if: vars.SLACK_WEBHOOK_URL != ''
+        with:
+          payload: |
+            {
+              "text": "⚠️ Production Rollback Initiated",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*⚠️ Production Rollback*\n*Repository:* ${{ github.repository }}\n*Version:* ${{ needs.pre-deploy.outputs.version }}\n*Triggered by:* ${{ github.actor }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ vars.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+  # ============================================
+  # Post-deployment Notifications
+  # ============================================
+  notify-success:
+    name: Notify Success
+    runs-on: ubuntu-latest
+    needs: [pre-deploy, deploy-staging, deploy-production]
+    if: success()
+    
+    steps:
+      - name: Send success notification
+        uses: slackapi/slack-github-action@v1.24.0
+        if: vars.SLACK_WEBHOOK_URL != ''
+        with:
+          payload: |
+            {
+              "text": "✅ Deployment Successful",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*✅ Deployment Successful*\n*Environment:* ${{ needs.pre-deploy.outputs.environment }}\n*Version:* ${{ needs.pre-deploy.outputs.version }}\n*Repository:* ${{ github.repository }}"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ vars.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v1
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false

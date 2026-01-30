@@ -1,0 +1,93 @@
+{{- /*
+EIDOLON SOVEREIGN - Service Template
+Generates Kubernetes Service resources for all EIDOLON components
+*/ -}}
+
+{{- if .Values.frontend.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "eidolon.fullname" . }}-frontend
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "eidolon.labels" . | nindent 4 }}
+    component: frontend
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9113"
+spec:
+  type: {{ .Values.frontend.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.frontend.service.port }}
+      targetPort: {{ .Values.frontend.service.targetPort }}
+      protocol: TCP
+  selector:
+    {{- include "eidolon.selectorLabels" . | nindent 4 }}
+    component: frontend
+  sessionAffinity: None
+{{- end }}
+
+{{- if .Values.neuralProcessor.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "eidolon.fullname" . }}-neural-processor
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "eidolon.labels" . | nindent 4 }}
+    component: neural-processor
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "{{ .Values.neuralProcessor.service.metricsPort }}"
+spec:
+  type: {{ .Values.neuralProcessor.service.type | default "ClusterIP" }}
+  ports:
+    - name: http
+      port: {{ .Values.neuralProcessor.service.port }}
+      targetPort: {{ .Values.neuralProcessor.service.targetPort }}
+      protocol: TCP
+    - name: websocket
+      port: {{ .Values.neuralProcessor.service.wsPort }}
+      targetPort: {{ .Values.neuralProcessor.service.wsTargetPort }}
+      protocol: TCP
+    - name: metrics
+      port: {{ .Values.neuralProcessor.service.metricsPort }}
+      targetPort: {{ .Values.neuralProcessor.service.metricsPort }}
+      protocol: TCP
+  selector:
+    {{- include "eidolon.selectorLabels" . | nindent 4 }}
+    component: neural-processor
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 3600
+{{- end }}
+
+---
+# Headless service for StatefulSet DNS discovery
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "eidolon.fullname" . }}-neural-processor-headless
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "eidolon.labels" . | nindent 4 }}
+    component: neural-processor
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: {{ .Values.neuralProcessor.service.port }}
+      targetPort: {{ .Values.neuralProcessor.service.targetPort }}
+      protocol: TCP
+    - name: websocket
+      port: {{ .Values.neuralProcessor.service.wsPort }}
+      targetPort: {{ .Values.neuralProcessor.service.wsTargetPort }}
+      protocol: TCP
+  selector:
+    {{- include "eidolon.selectorLabels" . | nindent 4 }}
+    component: neural-processor

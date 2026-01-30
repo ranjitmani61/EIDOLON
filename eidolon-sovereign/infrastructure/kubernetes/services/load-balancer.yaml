@@ -1,0 +1,124 @@
+# EIDOLON SOVEREIGN - Load Balancer Service
+# Exposes EIDOLON services via AWS/GCP/Azure Load Balancer
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-load-balancer
+  namespace: eidolon-production
+  labels:
+    app: eidolon
+    component: load-balancer
+  annotations:
+    # AWS NLB annotations
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+    service.beta.kubernetes.io/aws-load-balancer-backend-protocol: "tcp"
+    service.beta.kubernetes.io/aws-load-balancer-ssl-cert: "arn:aws:acm:us-east-1:ACCOUNT:certificate/xxx"
+    service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
+    service.beta.kubernetes.io/aws-load-balancer-connection-idle-timeout: "3600"
+    service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: "Environment=production,App=eidolon"
+    
+    # Health check configuration
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-path: "/health"
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-interval: "10"
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-timeout: "5"
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-healthy-threshold: "2"
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-unhealthy-threshold: "3"
+    
+    # Logging
+    service.beta.kubernetes.io/aws-load-balancer-access-log-enabled: "true"
+    service.beta.kubernetes.io/aws-load-balancer-access-log-s3-bucket-name: "eidolon-lb-logs"
+    service.beta.kubernetes.io/aws-load-balancer-access-log-s3-bucket-prefix: "production"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: service.k8s.aws/nlb
+  externalTrafficPolicy: Local
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: 443
+      protocol: TCP
+    - name: websocket
+      port: 8001
+      targetPort: 8001
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: ingress-nginx
+---
+# Internal Load Balancer for API (VPC only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: eidolon-internal-api
+  namespace: eidolon-production
+  labels:
+    app: eidolon
+    component: internal-api
+  annotations:
+    # Internal load balancer
+    service.beta.kubernetes.io/aws-load-balancer-internal: "true"
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-scheme: "internal"
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+    - name: metrics
+      port: 9090
+      targetPort: 9090
+      protocol: TCP
+  selector:
+    app: eidolon
+    component: neural-processor
+---
+# GCP Load Balancer configuration (alternative)
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: eidolon-gcp-lb
+#   namespace: eidolon-production
+#   annotations:
+#     cloud.google.com/neg: '{"ingress": true}'
+#     cloud.google.com/backend-config: '{"default": "eidolon-backend-config"}'
+#     cloud.google.com/app-protocols: '{"https-port":"HTTPS"}'
+# spec:
+#   type: LoadBalancer
+#   loadBalancerIP: ""  # Reserved static IP
+#   ports:
+#     - name: https-port
+#       port: 443
+#       targetPort: 443
+#   selector:
+#     app: eidolon
+#     component: frontend
+
+---
+# Azure Load Balancer configuration (alternative)
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: eidolon-azure-lb
+#   namespace: eidolon-production
+#   annotations:
+#     service.beta.kubernetes.io/azure-load-balancer-internal: "false"
+#     service.beta.kubernetes.io/azure-dns-label-name: "eidolon"
+#     service.beta.kubernetes.io/azure-load-balancer-resource-group: "eidolon-rg"
+# spec:
+#   type: LoadBalancer
+#   ports:
+#     - name: https
+#       port: 443
+#       targetPort: 443
+#   selector:
+#     app: eidolon
+#     component: frontend

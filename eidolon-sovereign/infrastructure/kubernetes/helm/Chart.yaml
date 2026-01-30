@@ -1,0 +1,84 @@
+# EIDOLON SOVEREIGN Helm Chart
+apiVersion: v2
+name: eidolon-sovereign
+description: A Helm chart for deploying EIDOLON SOVEREIGN - Digital organism for cognitive symbiosis
+type: application
+version: 2.1.0
+appVersion: "2.1.0"
+
+# Chart dependencies
+dependencies:
+  - name: redis
+    version: "18.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: redis.enabled
+  
+  - name: postgresql
+    version: "13.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled
+  
+  - name: kafka
+    version: "26.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: kafka.enabled
+  
+  - name: elasticsearch
+    version: "19.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: elasticsearch.enabled
+  
+  - name: prometheus
+    version: "25.x.x"
+    repository: "https://prometheus-community.github.io/helm-charts"
+    condition: prometheus.enabled
+  
+  - name: grafana
+    version: "7.x.x"
+    repository: "https://grafana.github.io/helm-charts"
+    condition: grafana.enabled
+
+# Keywords for discovery
+keywords:
+  - eidolon
+  - cognitive-interface
+  - neural-processor
+  - biometric
+  - webgpu
+  - ai
+
+# Maintainer information
+maintainers:
+  - name: EIDOLON Platform Team
+    email: platform@eidolon.io
+    url: https://eidolon.io
+
+# Source code location
+home: https://eidolon.io
+sources:
+  - https://github.com/eidolon/eidolon-sovereign
+
+# Annotations
+annotations:
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial Helm chart release
+    - kind: added
+      description: GPU-accelerated neural processor deployment
+    - kind: added
+      description: WebSocket server with auto-scaling
+  artifacthub.io/containsSecurityUpdates: "true"
+  artifacthub.io/license: AGPL-3.0-or-later
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: C99E8EC8E44D4C79F1BB6C48E01E7B86B97F2E9F
+    url: https://eidolon.io/pgp-key.asc
+
+# Icon for display
+icon: https://eidolon.io/helm-icon.png
+
+# Kubernetes version requirements
+kubeVersion: ">=1.26.0-0"
+
+# Deprecated flag
+deprecated: false

@@ -1,0 +1,163 @@
+---
+title: EIDOLON Sovereign Data Flow
+---
+
+flowchart TB
+    subgraph Client["Client Layer (Browser)"]
+        direction TB
+        
+        subgraph Input["Input Sources"]
+            Mouse["🖱️ Mouse Events"]
+            Touch["👆 Touch Events"]
+            Keyboard["⌨️ Keyboard Events"]
+        end
+        
+        subgraph Tracking["Biometric Tracking"]
+            Ghost["Ghost Tracking Core"]
+            Hesitation["Hesitation Algorithm"]
+            Entropy["Entropy Listener"]
+        end
+        
+        subgraph Processing["Client Processing"]
+            GPU["GPU Orchestrator"]
+            Pattern["Pattern Crystallizer"]
+            Phase["Phase Manager"]
+        end
+        
+        subgraph Rendering["Rendering"]
+            Canvas["Canvas Renderer"]
+            WebGPU["WebGPU Pipeline"]
+            WebGL["WebGL Fallback"]
+        end
+        
+        EventBus["📡 Event Bus (mitt)"]
+        WSClient["🔌 WebSocket Client"]
+        
+        Mouse --> Ghost
+        Touch --> Ghost
+        Keyboard --> Entropy
+        
+        Ghost --> EventBus
+        Hesitation --> EventBus
+        Entropy --> EventBus
+        
+        EventBus --> GPU
+        EventBus --> Pattern
+        EventBus --> Phase
+        
+        GPU --> WebGPU
+        GPU --> WebGL
+        Pattern --> Canvas
+        Phase --> Canvas
+        
+        EventBus --> WSClient
+    end
+    
+    subgraph Network["Network Layer"]
+        HTTP["HTTP/REST"]
+        WS["WebSocket"]
+        TLS["TLS 1.3"]
+    end
+    
+    subgraph Server["Server Layer"]
+        direction TB
+        
+        subgraph Gateway["API Gateway"]
+            FastAPI["FastAPI Server"]
+            WSServer["WebSocket Server"]
+            Middleware["Middleware Stack"]
+        end
+        
+        subgraph Services["Core Services"]
+            Cognitive["Cognitive Service"]
+            Biometric["Biometric Service"]
+            PatternSvc["Pattern Service"]
+            Auth["Auth Service"]
+        end
+        
+        subgraph Neural["Neural Processing"]
+            IntentEngine["Intent Engine"]
+            Classifier["State Classifier"]
+            Predictor["Next Action Predictor"]
+        end
+        
+        FastAPI --> Middleware
+        WSServer --> Middleware
+        Middleware --> Cognitive
+        Middleware --> Biometric
+        Middleware --> PatternSvc
+        Middleware --> Auth
+        
+        Cognitive --> IntentEngine
+        Biometric --> Classifier
+        PatternSvc --> Predictor
+    end
+    
+    subgraph Data["Data Layer"]
+        direction LR
+        
+        subgraph Primary["Primary Storage"]
+            Postgres["🐘 PostgreSQL<br/>TimescaleDB"]
+        end
+        
+        subgraph Cache["Caching"]
+            Redis["📦 Redis Cluster"]
+        end
+        
+        subgraph Streaming["Event Streaming"]
+            Kafka["📨 Kafka"]
+        end
+        
+        subgraph Search["Search & Analytics"]
+            Elastic["🔍 Elasticsearch"]
+        end
+    end
+    
+    subgraph Monitoring["Observability"]
+        Prometheus["📊 Prometheus"]
+        Grafana["📈 Grafana"]
+        Sentry["🐛 Sentry"]
+    end
+    
+    %% Client to Network
+    WSClient <--> WS
+    Canvas --> HTTP
+    
+    %% Network to Server
+    WS <--> TLS
+    HTTP <--> TLS
+    TLS <--> Gateway
+    
+    %% Services to Data
+    Cognitive --> Redis
+    Biometric --> Postgres
+    PatternSvc --> Elastic
+    Neural --> Kafka
+    
+    %% Data Interconnections
+    Kafka --> Postgres
+    Kafka --> Elastic
+    Redis --> Postgres
+    
+    %% Monitoring Connections
+    Server --> Prometheus
+    Data --> Prometheus
+    Prometheus --> Grafana
+    Server --> Sentry
+
+%% Styling
+classDef inputClass fill:#e1f5fe,stroke:#01579b
+classDef trackingClass fill:#f3e5f5,stroke:#4a148c
+classDef processingClass fill:#fff3e0,stroke:#e65100
+classDef renderingClass fill:#e8f5e9,stroke:#1b5e20
+classDef serverClass fill:#fce4ec,stroke:#880e4f
+classDef dataClass fill:#e3f2fd,stroke:#0d47a1
+classDef monitorClass fill:#f1f8e9,stroke:#33691e
+
+class Mouse,Touch,Keyboard inputClass
+class Ghost,Hesitation,Entropy trackingClass
+class GPU,Pattern,Phase processingClass
+class Canvas,WebGPU,WebGL renderingClass
+class FastAPI,WSServer,Middleware,Cognitive,Biometric,PatternSvc,Auth,IntentEngine,Classifier,Predictor serverClass
+class Postgres,Redis,Kafka,Elastic dataClass
+class Prometheus,Grafana,Sentry monitorClass

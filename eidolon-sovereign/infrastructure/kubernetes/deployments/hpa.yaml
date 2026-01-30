@@ -1,0 +1,399 @@
+# EIDOLON Sovereign - Horizontal Pod Autoscaler Configuration
+# ===========================================================
+# Auto-scaling based on CPU, memory, and custom metrics
+
+---
+# Frontend HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: eidolon-frontend-hpa
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: frontend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: eidolon-frontend
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    # Memory-based scaling
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+    # Request rate scaling (custom metric from Prometheus)
+    - type: Pods
+      pods:
+        metric:
+          name: nginx_http_requests_rate
+        target:
+          type: AverageValue
+          averageValue: "1000"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+      selectPolicy: Min
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+        - type: Pods
+          value: 4
+          periodSeconds: 15
+      selectPolicy: Max
+
+---
+# Backend API HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: eidolon-backend-hpa
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: eidolon-backend
+  minReplicas: 3
+  maxReplicas: 15
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+    # Memory-based scaling
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+    # Request latency scaling (custom metric)
+    - type: Pods
+      pods:
+        metric:
+          name: http_request_duration_seconds_p95
+        target:
+          type: AverageValue
+          averageValue: "500m"  # 500ms p95 latency target
+    # Active connections scaling
+    - type: Pods
+      pods:
+        metric:
+          name: active_connections
+        target:
+          type: AverageValue
+          averageValue: "100"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 30
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+      selectPolicy: Max
+
+---
+# WebSocket Server HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: eidolon-websocket-hpa
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: websocket
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: eidolon-websocket
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+    # Memory-based scaling
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 70
+    # WebSocket connections scaling (custom metric)
+    - type: Pods
+      pods:
+        metric:
+          name: websocket_connections_active
+        target:
+          type: AverageValue
+          averageValue: "500"  # 500 connections per pod
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600  # Longer window for WebSocket
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 120
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+        - type: Pods
+          value: 2
+          periodSeconds: 15
+      selectPolicy: Max
+
+---
+# Stream Processor HPA
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: eidolon-stream-processor-hpa
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: stream-processor
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: eidolon-stream-processor
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    # CPU-based scaling
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    # Memory-based scaling
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+    # Kafka lag scaling (custom metric)
+    - type: External
+      external:
+        metric:
+          name: kafka_consumer_lag
+          selector:
+            matchLabels:
+              consumer_group: "eidolon-stream-processors"
+        target:
+          type: AverageValue
+          averageValue: "1000"  # Max 1000 messages lag per pod
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+
+---
+# Neural Processor HPA (GPU-based)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: eidolon-neural-hpa
+  namespace: eidolon-prod
+  labels:
+    app: eidolon
+    component: neural-processor
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: eidolon-neural
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    # GPU utilization scaling (custom metric from DCGM)
+    - type: Pods
+      pods:
+        metric:
+          name: DCGM_FI_DEV_GPU_UTIL
+        target:
+          type: AverageValue
+          averageValue: "80"  # 80% GPU utilization target
+    # Inference queue length
+    - type: Pods
+      pods:
+        metric:
+          name: inference_queue_length
+        target:
+          type: AverageValue
+          averageValue: "10"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 600  # Long window for expensive GPU pods
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 300
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+
+---
+# Prometheus Adapter Configuration for Custom Metrics
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-adapter-config
+  namespace: monitoring
+data:
+  config.yaml: |
+    rules:
+      # HTTP request rate
+      - seriesQuery: 'nginx_http_requests_total{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          matches: "^(.*)_total$"
+          as: "${1}_rate"
+        metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[2m])) by (<<.GroupBy>>)'
+      
+      # HTTP request duration p95
+      - seriesQuery: 'http_request_duration_seconds_bucket{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          matches: "^(.*)_bucket$"
+          as: "${1}_p95"
+        metricsQuery: 'histogram_quantile(0.95, sum(rate(<<.Series>>{<<.LabelMatchers>>}[2m])) by (le, <<.GroupBy>>))'
+      
+      # Active connections
+      - seriesQuery: 'active_connections{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          as: "active_connections"
+        metricsQuery: '<<.Series>>{<<.LabelMatchers>>}'
+      
+      # WebSocket connections
+      - seriesQuery: 'websocket_connections_active{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          as: "websocket_connections_active"
+        metricsQuery: '<<.Series>>{<<.LabelMatchers>>}'
+      
+      # Kafka consumer lag
+      - seriesQuery: 'kafka_consumer_lag{namespace!="",consumer_group!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+        name:
+          as: "kafka_consumer_lag"
+        metricsQuery: 'sum(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)'
+      
+      # GPU utilization (DCGM)
+      - seriesQuery: 'DCGM_FI_DEV_GPU_UTIL{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          as: "DCGM_FI_DEV_GPU_UTIL"
+        metricsQuery: 'avg(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)'
+      
+      # Inference queue length
+      - seriesQuery: 'inference_queue_length{namespace!="",pod!=""}'
+        resources:
+          overrides:
+            namespace:
+              resource: namespace
+            pod:
+              resource: pod
+        name:
+          as: "inference_queue_length"
+        metricsQuery: '<<.Series>>{<<.LabelMatchers>>}'
+    
+    externalRules:
+      - seriesQuery: 'kafka_consumer_lag{consumer_group!=""}'
+        resources:
+          overrides:
+            consumer_group:
+              group: ""
+              resource: "consumer_group"
+        name:
+          as: "kafka_consumer_lag"
+        metricsQuery: 'sum(<<.Series>>{<<.LabelMatchers>>}) by (consumer_group)'

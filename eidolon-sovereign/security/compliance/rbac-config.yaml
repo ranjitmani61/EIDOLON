@@ -1,0 +1,317 @@
+# EIDOLON Sovereign - RBAC Configuration
+# =======================================
+# Role-Based Access Control for Kubernetes
+
+---
+# Namespace-level Roles
+---
+
+# Developer Role - Read-only access with limited exec
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eidolon-developer
+  namespace: eidolon-dev
+rules:
+  # Read pods, logs, events
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  # Exec into pods (dev only)
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  # Read deployments
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  # Read ingress
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  # Port-forward
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+
+---
+# Operator Role - Deploy and manage applications
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eidolon-operator
+  namespace: eidolon-prod
+rules:
+  # Full pod management
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "secrets", "events"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Deployment management
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Rollout management
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["update", "patch"]
+  # Ingress management
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # HPA management
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Jobs and CronJobs
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # PVC management
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  # Port-forward and exec
+  - apiGroups: [""]
+    resources: ["pods/exec", "pods/portforward"]
+    verbs: ["create"]
+
+---
+# SRE Role - Full cluster management
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: eidolon-sre
+rules:
+  # All namespace resources
+  - apiGroups: [""]
+    resources: ["*"]
+    verbs: ["*"]
+  # All apps resources
+  - apiGroups: ["apps"]
+    resources: ["*"]
+    verbs: ["*"]
+  # Networking
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["*"]
+    verbs: ["*"]
+  # Autoscaling
+  - apiGroups: ["autoscaling"]
+    resources: ["*"]
+    verbs: ["*"]
+  # Batch
+  - apiGroups: ["batch"]
+    resources: ["*"]
+    verbs: ["*"]
+  # RBAC (read-only for audit)
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  # Metrics
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  # Policy
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["*"]
+  # Storage
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  # Nodes (read-only)
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Read-Only Viewer Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: eidolon-viewer
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events", "namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+
+---
+# CI/CD Service Account Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eidolon-cicd
+  namespace: eidolon-prod
+rules:
+  # Deploy applications
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Manage configmaps and secrets
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Check pod status
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  # Rollout management
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["update", "patch"]
+
+---
+# Role Bindings
+---
+
+# Developer binding (example user)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developer-binding
+  namespace: eidolon-dev
+subjects:
+  - kind: Group
+    name: eidolon-developers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: eidolon-developer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Operator binding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: operator-binding
+  namespace: eidolon-prod
+subjects:
+  - kind: Group
+    name: eidolon-operators
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: eidolon-operator
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# SRE binding (cluster-wide)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sre-binding
+subjects:
+  - kind: Group
+    name: eidolon-sre
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: eidolon-sre
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Viewer binding (cluster-wide)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: viewer-binding
+subjects:
+  - kind: Group
+    name: eidolon-viewers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: eidolon-viewer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# CI/CD Service Account
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eidolon-cicd
+  namespace: eidolon-prod
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/eidolon-cicd-role
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-binding
+  namespace: eidolon-prod
+subjects:
+  - kind: ServiceAccount
+    name: eidolon-cicd
+    namespace: eidolon-prod
+roleRef:
+  kind: Role
+  name: eidolon-cicd
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Also bind CI/CD to staging
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-binding
+  namespace: eidolon-staging
+subjects:
+  - kind: ServiceAccount
+    name: eidolon-cicd
+    namespace: eidolon-prod
+roleRef:
+  kind: Role
+  name: eidolon-cicd
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# AWS IAM Integration (EKS)
+---
+
+# aws-auth ConfigMap for EKS IAM mapping
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aws-auth
+  namespace: kube-system
+data:
+  mapRoles: |
+    - rolearn: arn:aws:iam::ACCOUNT_ID:role/eidolon-eks-node-role
+      username: system:node:{{EC2PrivateDNSName}}
+      groups:
+        - system:bootstrappers
+        - system:nodes
+    - rolearn: arn:aws:iam::ACCOUNT_ID:role/eidolon-sre-role
+      username: sre-admin
+      groups:
+        - eidolon-sre
+    - rolearn: arn:aws:iam::ACCOUNT_ID:role/eidolon-operator-role
+      username: operator
+      groups:
+        - eidolon-operators
+    - rolearn: arn:aws:iam::ACCOUNT_ID:role/eidolon-developer-role
+      username: developer
+      groups:
+        - eidolon-developers
+    - rolearn: arn:aws:iam::ACCOUNT_ID:role/eidolon-cicd-role
+      username: cicd
+      groups:
+        - system:serviceaccounts:eidolon-prod
+  mapUsers: |
+    - userarn: arn:aws:iam::ACCOUNT_ID:user/admin
+      username: admin
+      groups:
+        - system:masters

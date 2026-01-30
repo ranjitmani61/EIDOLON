@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="EIDOLON Sovereign - Digital Nervous System">
+    <title>EIDOLON | Sovereign</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+        
+        #eidolon-root {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: #000;
+        }
+        
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            font-family: 'Courier New', monospace;
+            transition: opacity 0.5s ease-out;
+        }
+        
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loading-text {
+            font-size: 24px;
+            color: #fff;
+            animation: pulse 2s infinite;
+            margin-bottom: 20px;
+        }
+        
+        .loading-status {
+            font-size: 14px;
+            color: #888;
+            font-family: monospace;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        
+        .eidolon-ready {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .eidolon-ready h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            font-weight: 100;
+            letter-spacing: 8px;
+        }
+        
+        .eidolon-ready p {
+            font-size: 16px;
+            color: #666;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-text">INITIALIZING EIDOLON...</div>
+        <div class="loading-status" id="loading-status">System starting...</div>
+    </div>
+    <div id="eidolon-root"></div>
+    <script type="module" src="/src/entry-points/genesis-minimal.js"></script>
+</body>
+</html>

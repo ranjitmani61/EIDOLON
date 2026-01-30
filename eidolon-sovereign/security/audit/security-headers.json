@@ -1,0 +1,333 @@
+{
+  "metadata": {
+    "name": "EIDOLON Security Headers Configuration",
+    "version": "2.1.0",
+    "lastUpdated": "2026-01-30",
+    "reviewCycle": "quarterly",
+    "owner": "security-team"
+  },
+  "headers": {
+    "contentSecurityPolicy": {
+      "enabled": true,
+      "reportOnly": false,
+      "directives": {
+        "default-src": ["'self'"],
+        "script-src": [
+          "'self'",
+          "'wasm-unsafe-eval'",
+          "blob:"
+        ],
+        "script-src-elem": [
+          "'self'"
+        ],
+        "style-src": [
+          "'self'",
+          "'unsafe-inline'"
+        ],
+        "style-src-elem": [
+          "'self'",
+          "'unsafe-inline'"
+        ],
+        "img-src": [
+          "'self'",
+          "data:",
+          "blob:"
+        ],
+        "font-src": [
+          "'self'",
+          "data:"
+        ],
+        "connect-src": [
+          "'self'",
+          "wss://*.eidolon.dev",
+          "https://*.eidolon.dev",
+          "https://api.eidolon.dev"
+        ],
+        "worker-src": [
+          "'self'",
+          "blob:"
+        ],
+        "frame-src": [
+          "'none'"
+        ],
+        "frame-ancestors": [
+          "'none'"
+        ],
+        "form-action": [
+          "'self'"
+        ],
+        "base-uri": [
+          "'self'"
+        ],
+        "object-src": [
+          "'none'"
+        ],
+        "media-src": [
+          "'self'"
+        ],
+        "manifest-src": [
+          "'self'"
+        ],
+        "upgrade-insecure-requests": true,
+        "block-all-mixed-content": true
+      },
+      "reportUri": "https://api.eidolon.dev/csp-report"
+    },
+    "strictTransportSecurity": {
+      "enabled": true,
+      "maxAge": 31536000,
+      "includeSubDomains": true,
+      "preload": true
+    },
+    "xContentTypeOptions": {
+      "enabled": true,
+      "value": "nosniff"
+    },
+    "xFrameOptions": {
+      "enabled": true,
+      "value": "DENY"
+    },
+    "xXssProtection": {
+      "enabled": true,
+      "value": "1; mode=block"
+    },
+    "referrerPolicy": {
+      "enabled": true,
+      "value": "strict-origin-when-cross-origin"
+    },
+    "permissionsPolicy": {
+      "enabled": true,
+      "directives": {
+        "accelerometer": [],
+        "ambient-light-sensor": [],
+        "autoplay": [],
+        "battery": [],
+        "camera": [],
+        "cross-origin-isolated": ["self"],
+        "display-capture": [],
+        "document-domain": [],
+        "encrypted-media": [],
+        "execution-while-not-rendered": ["self"],
+        "execution-while-out-of-viewport": ["self"],
+        "fullscreen": ["self"],
+        "geolocation": [],
+        "gyroscope": [],
+        "keyboard-map": [],
+        "magnetometer": [],
+        "microphone": [],
+        "midi": [],
+        "navigation-override": [],
+        "payment": [],
+        "picture-in-picture": [],
+        "publickey-credentials-get": [],
+        "screen-wake-lock": [],
+        "sync-xhr": [],
+        "usb": [],
+        "web-share": [],
+        "xr-spatial-tracking": [],
+        "clipboard-read": [],
+        "clipboard-write": ["self"],
+        "gamepad": [],
+        "speaker-selection": [],
+        "interest-cohort": []
+      }
+    },
+    "crossOriginEmbedderPolicy": {
+      "enabled": true,
+      "value": "require-corp"
+    },
+    "crossOriginOpenerPolicy": {
+      "enabled": true,
+      "value": "same-origin"
+    },
+    "crossOriginResourcePolicy": {
+      "enabled": true,
+      "value": "same-origin"
+    },
+    "cacheControl": {
+      "enabled": true,
+      "rules": [
+        {
+          "pattern": "*.html",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "pattern": "*.js",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "pattern": "*.css",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "pattern": "*.woff2",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "pattern": "*.png|*.jpg|*.svg",
+          "value": "public, max-age=86400"
+        },
+        {
+          "pattern": "/api/*",
+          "value": "no-store"
+        }
+      ]
+    },
+    "customHeaders": {
+      "X-Powered-By": {
+        "enabled": true,
+        "action": "remove"
+      },
+      "Server": {
+        "enabled": true,
+        "action": "remove"
+      },
+      "X-Request-ID": {
+        "enabled": true,
+        "action": "add",
+        "generator": "uuid"
+      },
+      "X-Content-Type-Options": {
+        "enabled": true,
+        "value": "nosniff"
+      }
+    }
+  },
+  "api": {
+    "headers": {
+      "Access-Control-Allow-Origin": {
+        "enabled": true,
+        "allowedOrigins": [
+          "https://eidolon.dev",
+          "https://www.eidolon.dev",
+          "https://app.eidolon.dev"
+        ],
+        "credentials": true
+      },
+      "Access-Control-Allow-Methods": {
+        "enabled": true,
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
+      },
+      "Access-Control-Allow-Headers": {
+        "enabled": true,
+        "headers": [
+          "Authorization",
+          "Content-Type",
+          "X-Request-ID",
+          "X-Correlation-ID",
+          "Accept",
+          "Origin"
+        ]
+      },
+      "Access-Control-Expose-Headers": {
+        "enabled": true,
+        "headers": [
+          "X-Request-ID",
+          "X-RateLimit-Limit",
+          "X-RateLimit-Remaining",
+          "X-RateLimit-Reset"
+        ]
+      },
+      "Access-Control-Max-Age": {
+        "enabled": true,
+        "value": 86400
+      }
+    },
+    "rateLimiting": {
+      "enabled": true,
+      "headers": {
+        "X-RateLimit-Limit": true,
+        "X-RateLimit-Remaining": true,
+        "X-RateLimit-Reset": true,
+        "Retry-After": true
+      }
+    }
+  },
+  "websocket": {
+    "headers": {
+      "Sec-WebSocket-Protocol": {
+        "enabled": true,
+        "protocols": ["eidolon-biometric-v1", "eidolon-cognitive-v1"]
+      }
+    },
+    "allowedOrigins": [
+      "https://eidolon.dev",
+      "https://www.eidolon.dev",
+      "https://app.eidolon.dev"
+    ]
+  },
+  "environments": {
+    "production": {
+      "strictMode": true,
+      "reportingEnabled": true,
+      "reportEndpoint": "https://api.eidolon.dev/security-reports"
+    },
+    "staging": {
+      "strictMode": true,
+      "reportingEnabled": true,
+      "reportEndpoint": "https://staging-api.eidolon.dev/security-reports"
+    },
+    "development": {
+      "strictMode": false,
+      "reportingEnabled": false,
+      "additionalOrigins": [
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8000"
+      ]
+    }
+  },
+  "compliance": {
+    "standards": [
+      "OWASP Secure Headers",
+      "Mozilla Observatory A+",
+      "SecurityHeaders.com A+"
+    ],
+    "lastAudit": "2026-01-15",
+    "nextAudit": "2026-04-15",
+    "score": {
+      "mozilla": "A+",
+      "securityheaders": "A+",
+      "hstsPreload": "eligible"
+    }
+  },
+  "implementation": {
+    "nginx": {
+      "configFile": "/etc/nginx/conf.d/security-headers.conf",
+      "includeDirective": "include /etc/nginx/conf.d/security-headers.conf;"
+    },
+    "cloudflare": {
+      "useTransformRules": true,
+      "managedHeaders": true
+    },
+    "fastapi": {
+      "middleware": "security.middleware.SecurityHeadersMiddleware",
+      "configPath": "security/headers/config.json"
+    }
+  },
+  "testing": {
+    "tools": [
+      {
+        "name": "Mozilla Observatory",
+        "url": "https://observatory.mozilla.org/",
+        "frequency": "weekly"
+      },
+      {
+        "name": "Security Headers",
+        "url": "https://securityheaders.com/",
+        "frequency": "weekly"
+      },
+      {
+        "name": "CSP Evaluator",
+        "url": "https://csp-evaluator.withgoogle.com/",
+        "frequency": "on-change"
+      }
+    ],
+    "cicd": {
+      "enabled": true,
+      "failOnRegression": true,
+      "minimumScore": "A"
+    }
+  }
+}

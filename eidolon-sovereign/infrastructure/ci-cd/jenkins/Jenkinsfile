@@ -1,0 +1,381 @@
+// EIDOLON Sovereign - Jenkins Pipeline
+// =====================================
+// Declarative pipeline for CI/CD
+
+pipeline {
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    jenkins: agent
+spec:
+  containers:
+  - name: node
+    image: node:18
+    command:
+    - cat
+    tty: true
+  - name: python
+    image: python:3.11
+    command:
+    - cat
+    tty: true
+  - name: docker
+    image: docker:24-dind
+    securityContext:
+      privileged: true
+    volumeMounts:
+    - name: docker-sock
+      mountPath: /var/run/docker.sock
+  - name: helm
+    image: alpine/helm:3.13.0
+    command:
+    - cat
+    tty: true
+  volumes:
+  - name: docker-sock
+    hostPath:
+      path: /var/run/docker.sock
+'''
+        }
+    }
+
+    options {
+        timeout(time: 60, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timestamps()
+    }
+
+    environment {
+        REGISTRY = 'ghcr.io'
+        IMAGE_NAME = 'eidolon-sovereign'
+        DOCKER_CREDS = credentials('docker-registry-creds')
+        AWS_CREDS = credentials('aws-credentials')
+        SLACK_WEBHOOK = credentials('slack-webhook-url')
+    }
+
+    parameters {
+        choice(
+            name: 'DEPLOY_ENV',
+            choices: ['none', 'staging', 'production'],
+            description: 'Select deployment environment'
+        )
+        booleanParam(
+            name: 'SKIP_TESTS',
+            defaultValue: false,
+            description: 'Skip test phase'
+        )
+        booleanParam(
+            name: 'FORCE_DEPLOY',
+            defaultValue: false,
+            description: 'Force deployment even if tests fail'
+        )
+    }
+
+    stages {
+        // ============================================
+        // Checkout Stage
+        // ============================================
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.BUILD_VERSION = "${env.GIT_COMMIT_SHORT}-${env.BUILD_NUMBER}"
+                }
+            }
+        }
+
+        // ============================================
+        // Lint Stage
+        // ============================================
+        stage('Lint') {
+            parallel {
+                stage('Frontend Lint') {
+                    steps {
+                        container('node') {
+                            dir('eidolon-sovereign/FRONTEND') {
+                                sh '''
+                                    npm ci
+                                    npm run lint
+                                '''
+                            }
+                        }
+                    }
+                }
+                stage('Backend Lint') {
+                    steps {
+                        container('python') {
+                            dir('eidolon-sovereign/backend') {
+                                sh '''
+                                    pip install ruff black mypy
+                                    ruff check .
+                                    black --check .
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // Test Stage
+        // ============================================
+        stage('Test') {
+            when {
+                expression { return !params.SKIP_TESTS }
+            }
+            parallel {
+                stage('Frontend Tests') {
+                    steps {
+                        container('node') {
+                            dir('eidolon-sovereign/FRONTEND') {
+                                sh '''
+                                    npm ci
+                                    npm run test:unit -- --coverage
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'eidolon-sovereign/FRONTEND/coverage',
+                                reportFiles: 'index.html',
+                                reportName: 'Frontend Coverage'
+                            ])
+                        }
+                    }
+                }
+                stage('Backend Tests') {
+                    steps {
+                        container('python') {
+                            dir('eidolon-sovereign/backend') {
+                                sh '''
+                                    pip install -r requirements.txt
+                                    pip install pytest pytest-cov pytest-asyncio httpx
+                                    pytest tests/unit -v --cov=. --cov-report=xml --cov-report=html --junitxml=junit-results.xml
+                                '''
+                            }
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'eidolon-sovereign/backend/junit-results.xml'
+                            publishHTML(target: [
+                                allowMissing: true,
+                                alwaysLinkToLastBuild: true,
+                                keepAll: true,
+                                reportDir: 'eidolon-sovereign/backend/htmlcov',
+                                reportFiles: 'index.html',
+                                reportName: 'Backend Coverage'
+                            ])
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // Build Stage
+        // ============================================
+        stage('Build') {
+            parallel {
+                stage('Build Frontend Image') {
+                    steps {
+                        container('docker') {
+                            sh """
+                                docker login -u ${DOCKER_CREDS_USR} -p ${DOCKER_CREDS_PSW} ${REGISTRY}
+                                docker build \
+                                    --build-arg BUILD_VERSION=${BUILD_VERSION} \
+                                    --build-arg BUILD_DATE=\$(date -u +"%Y-%m-%dT%H:%M:%SZ") \
+                                    -t ${REGISTRY}/${IMAGE_NAME}/frontend:${BUILD_VERSION} \
+                                    -t ${REGISTRY}/${IMAGE_NAME}/frontend:latest \
+                                    -f eidolon-sovereign/infrastructure/docker/frontend.Dockerfile \
+                                    eidolon-sovereign/FRONTEND
+                                docker push ${REGISTRY}/${IMAGE_NAME}/frontend:${BUILD_VERSION}
+                                docker push ${REGISTRY}/${IMAGE_NAME}/frontend:latest
+                            """
+                        }
+                    }
+                }
+                stage('Build Backend Image') {
+                    steps {
+                        container('docker') {
+                            sh """
+                                docker login -u ${DOCKER_CREDS_USR} -p ${DOCKER_CREDS_PSW} ${REGISTRY}
+                                docker build \
+                                    --build-arg BUILD_VERSION=${BUILD_VERSION} \
+                                    --build-arg BUILD_DATE=\$(date -u +"%Y-%m-%dT%H:%M:%SZ") \
+                                    -t ${REGISTRY}/${IMAGE_NAME}/backend:${BUILD_VERSION} \
+                                    -t ${REGISTRY}/${IMAGE_NAME}/backend:latest \
+                                    -f eidolon-sovereign/infrastructure/docker/neural-backend.Dockerfile \
+                                    eidolon-sovereign/backend
+                                docker push ${REGISTRY}/${IMAGE_NAME}/backend:${BUILD_VERSION}
+                                docker push ${REGISTRY}/${IMAGE_NAME}/backend:latest
+                            """
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // Security Scan Stage
+        // ============================================
+        stage('Security Scan') {
+            parallel {
+                stage('Container Scan') {
+                    steps {
+                        container('docker') {
+                            sh '''
+                                apk add --no-cache curl
+                                curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+                                trivy image --exit-code 0 --severity HIGH,CRITICAL ${REGISTRY}/${IMAGE_NAME}/frontend:${BUILD_VERSION}
+                                trivy image --exit-code 0 --severity HIGH,CRITICAL ${REGISTRY}/${IMAGE_NAME}/backend:${BUILD_VERSION}
+                            '''
+                        }
+                    }
+                }
+                stage('Dependency Scan') {
+                    steps {
+                        container('python') {
+                            dir('eidolon-sovereign/backend') {
+                                sh '''
+                                    pip install pip-audit safety
+                                    pip-audit -r requirements.txt --format json --output pip-audit.json || true
+                                    safety check -r requirements.txt --json --output safety.json || true
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // Deploy Staging
+        // ============================================
+        stage('Deploy Staging') {
+            when {
+                anyOf {
+                    expression { return params.DEPLOY_ENV == 'staging' }
+                    branch 'develop'
+                }
+            }
+            steps {
+                container('helm') {
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-credentials']]) {
+                        sh '''
+                            apk add --no-cache aws-cli
+                            aws eks update-kubeconfig --name eidolon-cluster-staging --region us-west-2
+                            
+                            helm upgrade --install eidolon ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon \
+                                --namespace eidolon-staging \
+                                --create-namespace \
+                                --set frontend.image.tag=${BUILD_VERSION} \
+                                --set backend.image.tag=${BUILD_VERSION} \
+                                --set global.environment=staging \
+                                --values ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon/values-staging.yaml \
+                                --wait \
+                                --timeout 10m
+                        '''
+                    }
+                }
+            }
+            post {
+                success {
+                    script {
+                        slackSend(
+                            channel: '#deployments',
+                            color: 'good',
+                            message: "✅ EIDOLON Staging deployed successfully\nVersion: ${BUILD_VERSION}\nURL: https://staging.eidolon.dev"
+                        )
+                    }
+                }
+            }
+        }
+
+        // ============================================
+        // Deploy Production
+        // ============================================
+        stage('Deploy Production') {
+            when {
+                anyOf {
+                    expression { return params.DEPLOY_ENV == 'production' }
+                    tag pattern: "v\\d+\\.\\d+\\.\\d+", comparator: "REGEXP"
+                }
+            }
+            steps {
+                input message: 'Deploy to Production?', ok: 'Deploy'
+                container('helm') {
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'aws-credentials']]) {
+                        sh '''
+                            apk add --no-cache aws-cli
+                            aws eks update-kubeconfig --name eidolon-cluster --region us-west-2
+                            
+                            helm upgrade --install eidolon ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon \
+                                --namespace eidolon-production \
+                                --create-namespace \
+                                --set frontend.image.tag=${BUILD_VERSION} \
+                                --set backend.image.tag=${BUILD_VERSION} \
+                                --set global.environment=production \
+                                --values ./eidolon-sovereign/infrastructure/kubernetes/helm/eidolon/values-production.yaml \
+                                --wait \
+                                --timeout 10m
+                        '''
+                    }
+                }
+            }
+            post {
+                success {
+                    script {
+                        slackSend(
+                            channel: '#deployments',
+                            color: 'good',
+                            message: "🚀 EIDOLON Production deployed successfully\nVersion: ${BUILD_VERSION}\nURL: https://app.eidolon.dev"
+                        )
+                    }
+                }
+                failure {
+                    script {
+                        slackSend(
+                            channel: '#deployments',
+                            color: 'danger',
+                            message: "❌ EIDOLON Production deployment FAILED\nVersion: ${BUILD_VERSION}\nBuild: ${BUILD_URL}"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            script {
+                slackSend(
+                    channel: '#ci-alerts',
+                    color: 'danger',
+                    message: "❌ EIDOLON Pipeline Failed\nBranch: ${env.BRANCH_NAME}\nCommit: ${env.GIT_COMMIT_SHORT}\nBuild: ${BUILD_URL}"
+                )
+            }
+        }
+    }
+}

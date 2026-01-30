@@ -1,0 +1,618 @@
+# EIDOLON Sovereign - Threat Detection Configuration
+# ================================================
+# Security monitoring and threat detection rules
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: threat-detection-config
+  namespace: eidolon-security
+  labels:
+    app: eidolon
+    component: security
+data:
+  # Falco rules for runtime security
+  falco_rules.yaml: |
+    # ===========================================
+    # EIDOLON Custom Falco Rules
+    # ===========================================
+    
+    # Macro definitions
+    - macro: eidolon_containers
+      condition: >
+        container.image.repository in (
+          "eidolon/frontend",
+          "eidolon/backend", 
+          "eidolon/neural-processor",
+          "eidolon/websocket-server",
+          "eidolon/stream-processor"
+        )
+    
+    - macro: trusted_network_ranges
+      condition: >
+        fd.sip in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    
+    # ==========================================
+    # Container Security Rules
+    # ==========================================
+    
+    - rule: EIDOLON Container Shell Spawn
+      desc: Detect shell spawned in EIDOLON containers
+      condition: >
+        spawned_process and
+        eidolon_containers and
+        proc.name in (bash, sh, dash, zsh, ksh, tcsh, csh)
+      output: >
+        Shell spawned in EIDOLON container 
+        (user=%user.name container=%container.name shell=%proc.name 
+        parent=%proc.pname cmdline=%proc.cmdline)
+      priority: WARNING
+      tags: [container, shell, eidolon]
+    
+    - rule: EIDOLON Sensitive File Access
+      desc: Detect access to sensitive files in EIDOLON containers
+      condition: >
+        eidolon_containers and
+        open_read and
+        fd.name in (
+          /etc/shadow,
+          /etc/passwd,
+          /etc/ssh/sshd_config,
+          /root/.ssh/authorized_keys,
+          /app/.env,
+          /app/secrets/*
+        )
+      output: >
+        Sensitive file access in EIDOLON container
+        (user=%user.name container=%container.name file=%fd.name)
+      priority: CRITICAL
+      tags: [file_access, sensitive, eidolon]
+    
+    - rule: EIDOLON Crypto Mining Detection
+      desc: Detect potential crypto mining activity
+      condition: >
+        eidolon_containers and
+        spawned_process and
+        (
+          proc.name in (xmrig, minerd, cpuminer, cgminer) or
+          proc.cmdline contains "stratum+tcp" or
+          proc.cmdline contains "cryptonight" or
+          proc.cmdline contains "pool.minergate"
+        )
+      output: >
+        Potential crypto mining in EIDOLON container
+        (user=%user.name container=%container.name proc=%proc.name cmdline=%proc.cmdline)
+      priority: CRITICAL
+      tags: [crypto_mining, eidolon]
+    
+    - rule: EIDOLON Privilege Escalation Attempt
+      desc: Detect privilege escalation attempts
+      condition: >
+        eidolon_containers and
+        spawned_process and
+        (
+          proc.name in (sudo, su, pkexec, doas) or
+          proc.cmdline contains "chmod +s" or
+          proc.cmdline contains "chown root"
+        )
+      output: >
+        Privilege escalation attempt in EIDOLON container
+        (user=%user.name container=%container.name proc=%proc.name cmdline=%proc.cmdline)
+      priority: CRITICAL
+      tags: [privilege_escalation, eidolon]
+    
+    - rule: EIDOLON Unexpected Network Connection
+      desc: Detect unexpected outbound connections
+      condition: >
+        eidolon_containers and
+        outbound and
+        not trusted_network_ranges and
+        fd.sport in (22, 23, 3389, 5900)
+      output: >
+        Unexpected network connection from EIDOLON container
+        (container=%container.name dst=%fd.sip:%fd.sport)
+      priority: WARNING
+      tags: [network, suspicious, eidolon]
+    
+    - rule: EIDOLON Config File Modification
+      desc: Detect modification of configuration files
+      condition: >
+        eidolon_containers and
+        open_write and
+        fd.name pmatch (
+          /app/config/*,
+          /etc/nginx/*,
+          /etc/redis/*
+        )
+      output: >
+        Config file modification in EIDOLON container
+        (user=%user.name container=%container.name file=%fd.name)
+      priority: WARNING
+      tags: [config_modification, eidolon]
+    
+    # ==========================================
+    # API Security Rules  
+    # ==========================================
+    
+    - rule: EIDOLON SQL Injection Attempt
+      desc: Detect potential SQL injection in API logs
+      condition: >
+        eidolon_containers and
+        container.name = "eidolon-backend" and
+        (
+          evt.buffer contains "SELECT * FROM" or
+          evt.buffer contains "DROP TABLE" or
+          evt.buffer contains "UNION SELECT" or
+          evt.buffer contains "OR 1=1" or
+          evt.buffer contains "'; --"
+        )
+      output: >
+        Potential SQL injection attempt 
+        (container=%container.name buffer=%evt.buffer)
+      priority: CRITICAL
+      tags: [sql_injection, api, eidolon]
+    
+    - rule: EIDOLON Path Traversal Attempt
+      desc: Detect path traversal attempts
+      condition: >
+        eidolon_containers and
+        (
+          evt.buffer contains "../" or
+          evt.buffer contains "..%2f" or
+          evt.buffer contains "..%5c"
+        )
+      output: >
+        Path traversal attempt
+        (container=%container.name buffer=%evt.buffer)
+      priority: WARNING
+      tags: [path_traversal, api, eidolon]
+    
+    # ==========================================
+    # Authentication Rules
+    # ==========================================
+    
+    - rule: EIDOLON Multiple Failed Logins
+      desc: Detect brute force login attempts
+      condition: >
+        eidolon_containers and
+        container.name = "eidolon-backend" and
+        evt.buffer contains "401 Unauthorized" and
+        count(evt.time) by fd.cip > 10 in 60s
+      output: >
+        Multiple failed login attempts from IP
+        (container=%container.name ip=%fd.cip count=%count)
+      priority: WARNING
+      tags: [brute_force, authentication, eidolon]
+    
+    - rule: EIDOLON JWT Token Manipulation
+      desc: Detect JWT manipulation attempts
+      condition: >
+        eidolon_containers and
+        (
+          evt.buffer contains "invalid signature" or
+          evt.buffer contains "token expired" or
+          evt.buffer contains "jwt malformed"
+        )
+      output: >
+        JWT token manipulation attempt
+        (container=%container.name)
+      priority: WARNING
+      tags: [jwt, authentication, eidolon]
+
+  # AlertManager configuration  
+  alertmanager.yaml: |
+    global:
+      smtp_smarthost: 'smtp.gmail.com:587'
+      smtp_from: 'alerts@eidolon.dev'
+    
+    route:
+      group_by: ['alertname', 'severity']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      receiver: 'security-team'
+      routes:
+        - match:
+            severity: critical
+          receiver: 'security-pager'
+          continue: true
+        - match:
+            alertname: SQLInjection
+          receiver: 'security-pager'
+        - match:
+            alertname: BruteForce
+          receiver: 'security-team'
+    
+    receivers:
+      - name: 'security-team'
+        email_configs:
+          - to: 'security@eidolon.dev'
+            send_resolved: true
+        slack_configs:
+          - api_url: '${SLACK_WEBHOOK_URL}'
+            channel: '#security-alerts'
+            title: 'EIDOLON Security Alert'
+            text: '{{ .CommonAnnotations.summary }}'
+      
+      - name: 'security-pager'
+        pagerduty_configs:
+          - service_key: '${PAGERDUTY_SERVICE_KEY}'
+            severity: critical
+        email_configs:
+          - to: 'security-oncall@eidolon.dev'
+            send_resolved: true
+
+  # Prometheus alert rules
+  prometheus_alerts.yaml: |
+    groups:
+      - name: eidolon-security-alerts
+        rules:
+          # ==========================================
+          # Authentication Alerts
+          # ==========================================
+          
+          - alert: HighFailedLoginRate
+            expr: |
+              sum(rate(eidolon_auth_failures_total[5m])) by (client_ip) > 0.1
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High failed login rate from {{ $labels.client_ip }}"
+              description: "More than 6 failed logins per minute from {{ $labels.client_ip }}"
+          
+          - alert: BruteForceAttack
+            expr: |
+              sum(rate(eidolon_auth_failures_total[1m])) by (client_ip) > 1
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Brute force attack detected from {{ $labels.client_ip }}"
+              description: "More than 60 failed logins per minute - likely brute force"
+          
+          - alert: JWTTokenRejections
+            expr: |
+              sum(rate(eidolon_jwt_rejections_total[5m])) > 0.5
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High JWT token rejection rate"
+              description: "Many invalid JWT tokens being submitted"
+          
+          # ==========================================
+          # API Security Alerts
+          # ==========================================
+          
+          - alert: SQLInjectionAttempt
+            expr: |
+              sum(rate(eidolon_sql_injection_attempts_total[5m])) > 0
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "SQL injection attempt detected"
+              description: "Potential SQL injection attack on API"
+          
+          - alert: HighRateLimitRejections
+            expr: |
+              sum(rate(eidolon_rate_limit_rejections_total[5m])) > 10
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High rate limit rejection rate"
+              description: "Many requests being rate limited - possible DoS"
+          
+          - alert: AbnormalRequestRate
+            expr: |
+              sum(rate(eidolon_http_requests_total[1m])) > 
+              avg_over_time(sum(rate(eidolon_http_requests_total[1m]))[24h:1m]) * 5
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Abnormal request rate detected"
+              description: "Request rate is 5x higher than 24h average"
+          
+          # ==========================================
+          # Infrastructure Security Alerts
+          # ==========================================
+          
+          - alert: UnauthorizedPodExec
+            expr: |
+              sum(rate(apiserver_audit_event_total{verb="create",resource="pods/exec"}[5m])) > 0.1
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Unauthorized pod exec activity"
+              description: "Suspicious exec commands in pods"
+          
+          - alert: PrivilegedContainerCreated
+            expr: |
+              sum(rate(kube_pod_container_status_running{container=~".*privileged.*"}[5m])) > 0
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Privileged container created"
+              description: "A privileged container was started"
+          
+          - alert: SecretAccess
+            expr: |
+              sum(rate(apiserver_audit_event_total{verb="get",resource="secrets"}[5m])) 
+              by (user_agent) > 1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High secret access rate by {{ $labels.user_agent }}"
+              description: "Unusual secret access pattern detected"
+          
+          # ==========================================
+          # Data Security Alerts
+          # ==========================================
+          
+          - alert: LargeDataExfiltration
+            expr: |
+              sum(rate(eidolon_response_bytes_total[5m])) by (client_ip) > 100000000
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Large data transfer to {{ $labels.client_ip }}"
+              description: "Possible data exfiltration - >100MB/5min"
+          
+          - alert: SensitiveDataAccess
+            expr: |
+              sum(rate(eidolon_biometric_access_total[5m])) by (user_id) > 10
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High biometric data access by user {{ $labels.user_id }}"
+              description: "Unusual biometric data access pattern"
+          
+          # ==========================================
+          # Certificate Alerts
+          # ==========================================
+          
+          - alert: CertificateExpiringSoon
+            expr: |
+              (certmanager_certificate_expiration_timestamp_seconds - time()) < 604800
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "Certificate expiring in less than 7 days"
+              description: "Certificate {{ $labels.name }} expires soon"
+          
+          - alert: CertificateExpired
+            expr: |
+              (certmanager_certificate_expiration_timestamp_seconds - time()) < 0
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Certificate has expired"
+              description: "Certificate {{ $labels.name }} has expired!"
+          
+          # ==========================================
+          # Network Security Alerts
+          # ==========================================
+          
+          - alert: UnexpectedPortOpen
+            expr: |
+              sum(kube_service_spec_type{type="NodePort"}) > 0
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "NodePort service detected"
+              description: "NodePort services expose cluster ports externally"
+          
+          - alert: NetworkPolicyViolation
+            expr: |
+              sum(rate(networkpolicy_denied_connections_total[5m])) > 10
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Network policy violations detected"
+              description: "Multiple connections blocked by network policies"
+
+---
+# SIEM Integration - Elasticsearch pipeline
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: siem-pipeline-config
+  namespace: eidolon-security
+data:
+  logstash.conf: |
+    input {
+      beats {
+        port => 5044
+        ssl => true
+        ssl_certificate => "/etc/logstash/ssl/logstash.crt"
+        ssl_key => "/etc/logstash/ssl/logstash.key"
+      }
+      
+      kafka {
+        bootstrap_servers => "kafka.eidolon-prod.svc:9092"
+        topics => ["eidolon-security-events"]
+        codec => json
+      }
+    }
+    
+    filter {
+      # Parse JSON logs
+      json {
+        source => "message"
+        target => "parsed"
+      }
+      
+      # GeoIP enrichment
+      geoip {
+        source => "[parsed][client_ip]"
+        target => "geoip"
+      }
+      
+      # Threat intelligence lookup
+      translate {
+        field => "[parsed][client_ip]"
+        destination => "threat_intel"
+        dictionary_path => "/etc/logstash/threat-intel.yaml"
+      }
+      
+      # Add security labels
+      if [parsed][event_type] in ["auth_failure", "rate_limit", "sql_injection"] {
+        mutate {
+          add_tag => ["security_event"]
+          add_field => { "security_priority" => "high" }
+        }
+      }
+      
+      # Detect anomalies
+      ruby {
+        code => '
+          if event.get("[parsed][response_time]").to_f > 5000
+            event.set("anomaly", "slow_response")
+          end
+          if event.get("[parsed][response_bytes]").to_i > 10000000
+            event.set("anomaly", "large_response")
+          end
+        '
+      }
+    }
+    
+    output {
+      elasticsearch {
+        hosts => ["elasticsearch.eidolon-prod.svc:9200"]
+        index => "eidolon-security-%{+YYYY.MM.dd}"
+        user => "${ES_USER}"
+        password => "${ES_PASSWORD}"
+        ssl => true
+      }
+      
+      # Alert on critical events
+      if "security_event" in [tags] and [security_priority] == "high" {
+        http {
+          url => "http://alertmanager.eidolon-monitoring.svc:9093/api/v1/alerts"
+          http_method => "post"
+          format => "json"
+          mapping => {
+            "labels" => {
+              "alertname" => "%{[parsed][event_type]}"
+              "severity" => "warning"
+            }
+            "annotations" => {
+              "summary" => "Security event: %{[parsed][event_type]}"
+            }
+          }
+        }
+      }
+    }
+
+---
+# Intrusion Detection System rules
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ids-rules-config
+  namespace: eidolon-security
+data:
+  suricata.rules: |
+    # EIDOLON Custom IDS Rules
+    
+    # SQL Injection patterns
+    alert http any any -> any any (
+      msg:"EIDOLON SQL Injection Attempt";
+      content:"SELECT"; nocase;
+      content:"FROM"; nocase;
+      pcre:"/(\%27)|(\')|(\-\-)|(\%23)|(#)/i";
+      classtype:web-application-attack;
+      sid:1000001; rev:1;
+    )
+    
+    alert http any any -> any any (
+      msg:"EIDOLON UNION SELECT Injection";
+      content:"UNION"; nocase;
+      content:"SELECT"; nocase;
+      classtype:web-application-attack;
+      sid:1000002; rev:1;
+    )
+    
+    # XSS patterns
+    alert http any any -> any any (
+      msg:"EIDOLON XSS Attempt - script tag";
+      content:"<script"; nocase;
+      classtype:web-application-attack;
+      sid:1000010; rev:1;
+    )
+    
+    alert http any any -> any any (
+      msg:"EIDOLON XSS Attempt - event handler";
+      pcre:"/on(error|load|mouseover|click|focus)=/i";
+      classtype:web-application-attack;
+      sid:1000011; rev:1;
+    )
+    
+    # Directory traversal
+    alert http any any -> any any (
+      msg:"EIDOLON Path Traversal Attempt";
+      content:".."; 
+      content:"/";
+      classtype:web-application-attack;
+      sid:1000020; rev:1;
+    )
+    
+    # Command injection
+    alert http any any -> any any (
+      msg:"EIDOLON Command Injection Attempt";
+      pcre:"/(\||;|`|\$\(|\{)/";
+      classtype:web-application-attack;
+      sid:1000030; rev:1;
+    )
+    
+    # Suspicious user agents
+    alert http any any -> any any (
+      msg:"EIDOLON Suspicious User-Agent - sqlmap";
+      content:"sqlmap"; nocase; http_user_agent;
+      classtype:web-application-attack;
+      sid:1000040; rev:1;
+    )
+    
+    alert http any any -> any any (
+      msg:"EIDOLON Suspicious User-Agent - nikto";
+      content:"nikto"; nocase; http_user_agent;
+      classtype:web-application-attack;
+      sid:1000041; rev:1;
+    )
+    
+    # Rate limiting bypass attempts
+    alert http any any -> any any (
+      msg:"EIDOLON Rate Limit Bypass - X-Forwarded-For manipulation";
+      content:"X-Forwarded-For"; http_header;
+      pcre:"/X-Forwarded-For:\s*[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(,\s*[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}){5,}/Hi";
+      classtype:policy-violation;
+      sid:1000050; rev:1;
+    )
+    
+    # API abuse
+    alert http any any -> any any (
+      msg:"EIDOLON API Key in URL";
+      content:"api_key="; http_uri;
+      classtype:policy-violation;
+      sid:1000060; rev:1;
+    )
+    
+    # Cryptocurrency miner traffic
+    alert tcp any any -> any any (
+      msg:"EIDOLON Crypto Miner - Stratum Protocol";
+      content:"stratum+tcp://";
+      classtype:policy-violation;
+      sid:1000070; rev:1;
+    )

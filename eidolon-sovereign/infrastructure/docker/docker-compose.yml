@@ -1,0 +1,342 @@
+# EIDOLON Docker Compose - Production-Like Local Development
+# Complete stack with all services
+
+version: '3.9'
+
+x-common-variables: &common-variables
+  TZ: UTC
+  PYTHONUNBUFFERED: 1
+
+x-logging: &logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ===== FRONTEND =====
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    container_name: eidolon-frontend
+    ports:
+      - "3000:80"
+      - "3443:443"
+    environment:
+      <<: *common-variables
+      VITE_API_URL: http://localhost:8000
+      VITE_WS_URL: ws://localhost:8001
+    networks:
+      - eidolon-network
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ===== API GATEWAY =====
+  api-gateway:
+    build:
+      context: ../../backend
+      dockerfile: ../infrastructure/docker/neural-backend.Dockerfile
+    container_name: eidolon-api-gateway
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+      - "8002:8002"
+    environment:
+      <<: *common-variables
+      APP_ENV: development
+      LOG_LEVEL: info
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: eidolon
+      POSTGRES_USER: eidolon_user
+      POSTGRES_PASSWORD: secure_password
+      REDIS_CLUSTER_HOSTS: redis:6379
+      REDIS_PASSWORD: redis_password
+      KAFKA_BROKERS: kafka:9092
+      ELASTICSEARCH_HOST: elasticsearch
+      ELASTICSEARCH_PORT: 9200
+      JWT_SECRET_KEY: dev_jwt_secret_key_change_in_production
+    volumes:
+      - ../../backend:/app
+      - models-volume:/app/models
+      - cache-volume:/app/cache
+    networks:
+      - eidolon-network
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+      - elasticsearch
+    restart: unless-stopped
+    logging: *logging
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ===== POSTGRESQL (with TimescaleDB) =====
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    container_name: eidolon-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      <<: *common-variables
+      POSTGRES_DB: eidolon
+      POSTGRES_USER: eidolon_user
+      POSTGRES_PASSWORD: secure_password
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../backend/database/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eidolon_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=timescaledb"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=1GB"
+
+  # ===== REDIS CLUSTER =====
+  redis:
+    image: redis:7-alpine
+    container_name: eidolon-redis
+    ports:
+      - "6379:6379"
+    environment:
+      <<: *common-variables
+    command: >
+      redis-server
+      --requirepass redis_password
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    volumes:
+      - redis-data:/data
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ===== KAFKA =====
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: eidolon-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-logs:/var/lib/zookeeper/log
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: eidolon-kafka
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_SEGMENT_BYTES: 1073741824
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - eidolon-network
+    depends_on:
+      - zookeeper
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ===== ELASTICSEARCH =====
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: eidolon-elasticsearch
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - bootstrap.memory_lock=true
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # ===== PROMETHEUS =====
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: eidolon-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../../⚡  BACKEND/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+
+  # ===== GRAFANA =====
+  grafana:
+    image: grafana/grafana:latest
+    container_name: eidolon-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-clock-panel
+    volumes:
+      - ../../⚡  BACKEND/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ../../⚡  BACKEND/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+      - grafana-data:/var/lib/grafana
+    networks:
+      - eidolon-network
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    logging: *logging
+
+  # ===== SENTRY (Error Tracking) =====
+  sentry-redis:
+    image: redis:7-alpine
+    container_name: eidolon-sentry-redis
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+
+  sentry-postgres:
+    image: postgres:15-alpine
+    container_name: eidolon-sentry-postgres
+    environment:
+      POSTGRES_USER: sentry
+      POSTGRES_PASSWORD: sentry
+      POSTGRES_DB: sentry
+    volumes:
+      - sentry-postgres-data:/var/lib/postgresql/data
+    networks:
+      - eidolon-network
+    restart: unless-stopped
+    logging: *logging
+
+  sentry:
+    image: sentry:latest
+    container_name: eidolon-sentry
+    ports:
+      - "9000:9000"
+    environment:
+      SENTRY_SECRET_KEY: dev_sentry_secret_key
+      SENTRY_POSTGRES_HOST: sentry-postgres
+      SENTRY_REDIS_HOST: sentry-redis
+      SENTRY_DB_USER: sentry
+      SENTRY_DB_PASSWORD: sentry
+    networks:
+      - eidolon-network
+    depends_on:
+      - sentry-redis
+      - sentry-postgres
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  eidolon-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  kafka-data:
+    driver: local
+  zookeeper-data:
+    driver: local
+  zookeeper-logs:
+    driver: local
+  elasticsearch-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local
+  sentry-postgres-data:
+    driver: local
+  models-volume:
+    driver: local
+  cache-volume:
+    driver: local

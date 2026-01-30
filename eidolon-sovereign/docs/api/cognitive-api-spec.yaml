@@ -1,0 +1,684 @@
+openapi: 3.1.0
+info:
+  title: EIDOLON Sovereign Cognitive API
+  description: |
+    API for the EIDOLON Sovereign cognitive interface system.
+    
+    This API provides endpoints for:
+    - Biometric data streaming and analysis
+    - Cognitive state inference
+    - Pattern generation and management
+    - System health and metrics
+    
+    ## Authentication
+    All endpoints except `/health` require Bearer token authentication.
+    
+    ## Rate Limiting
+    - Standard endpoints: 100 requests/minute
+    - Streaming endpoints: 1000 messages/minute
+    - Admin endpoints: 10 requests/minute
+  version: 2.1.0
+  contact:
+    name: EIDOLON Development Team
+    email: dev@eidolon.dev
+  license:
+    name: AGPL-3.0-or-later
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.eidolon.dev
+    description: Production server
+
+tags:
+  - name: Health
+    description: System health and status endpoints
+  - name: Cognitive
+    description: Cognitive state and intent inference
+  - name: Biometric
+    description: Biometric data collection and analysis
+  - name: Patterns
+    description: Pattern generation and management
+  - name: Admin
+    description: Administrative operations
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns system health status. Does not require authentication.
+      operationId: getHealth
+      responses:
+        '200':
+          description: System is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: healthy
+                timestamp: "2026-01-30T12:00:00Z"
+                version: "2.1.0"
+                uptime_seconds: 86400
+
+  /status:
+    get:
+      tags:
+        - Health
+      summary: Detailed system status
+      description: Returns detailed system status including component health.
+      operationId: getStatus
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: System status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /metrics:
+    get:
+      tags:
+        - Health
+      summary: Prometheus metrics
+      description: Returns Prometheus-format metrics for monitoring.
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Prometheus metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /api/v1/cognitive/state:
+    get:
+      tags:
+        - Cognitive
+      summary: Get current cognitive state
+      description: Returns the inferred cognitive state based on biometric data.
+      operationId: getCognitiveState
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: query
+          description: Session identifier
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Current cognitive state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CognitiveState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/cognitive/intent:
+    post:
+      tags:
+        - Cognitive
+      summary: Infer user intent
+      description: Analyzes biometric data to infer user intent.
+      operationId: inferIntent
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntentRequest'
+      responses:
+        '200':
+          description: Inferred intent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/cognitive/hesitation:
+    post:
+      tags:
+        - Cognitive
+      summary: Analyze hesitation patterns
+      description: Analyzes cursor movement for hesitation indicators.
+      operationId: analyzeHesitation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HesitationRequest'
+      responses:
+        '200':
+          description: Hesitation analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HesitationResponse'
+
+  /api/v1/biometric/batch:
+    post:
+      tags:
+        - Biometric
+      summary: Submit biometric batch
+      description: Submit a batch of biometric samples for processing.
+      operationId: submitBiometricBatch
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BiometricBatch'
+      responses:
+        '202':
+          description: Batch accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/biometric/analysis:
+    get:
+      tags:
+        - Biometric
+      summary: Get biometric analysis
+      description: Returns analysis of collected biometric data.
+      operationId: getBiometricAnalysis
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: window_ms
+          in: query
+          description: Analysis window in milliseconds
+          schema:
+            type: integer
+            default: 5000
+            minimum: 1000
+            maximum: 60000
+      responses:
+        '200':
+          description: Biometric analysis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BiometricAnalysis'
+
+  /api/v1/patterns/generate:
+    post:
+      tags:
+        - Patterns
+      summary: Generate pattern
+      description: Generate a pattern based on cognitive state and parameters.
+      operationId: generatePattern
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatternRequest'
+      responses:
+        '200':
+          description: Generated pattern
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatternResponse'
+
+  /api/v1/patterns/types:
+    get:
+      tags:
+        - Patterns
+      summary: List pattern types
+      description: Returns available pattern types and their parameters.
+      operationId: listPatternTypes
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pattern types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatternType'
+
+  /api/v1/admin/sessions:
+    get:
+      tags:
+        - Admin
+      summary: List active sessions
+      description: Returns list of active cognitive sessions.
+      operationId: listSessions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Session list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        timestamp:
+          type: string
+          format: date-time
+        version:
+          type: string
+        uptime_seconds:
+          type: integer
+
+    StatusResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        components:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ComponentStatus'
+        active_connections:
+          type: integer
+        memory_usage_mb:
+          type: number
+
+    ComponentStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        latency_ms:
+          type: number
+
+    CognitiveState:
+      type: object
+      required:
+        - phase
+        - confidence
+      properties:
+        phase:
+          type: string
+          enum: [dormant, listening, tracking, crystallizing, manifested, dissolving]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        biometrics:
+          $ref: '#/components/schemas/BiometricSummary'
+        patterns_active:
+          type: integer
+        stillness_duration_ms:
+          type: integer
+
+    BiometricSummary:
+      type: object
+      properties:
+        velocity:
+          type: number
+          description: Cursor velocity in px/s
+        acceleration:
+          type: number
+          description: Cursor acceleration in px/s²
+        hesitation_index:
+          type: number
+          minimum: 0
+          maximum: 1
+        cognitive_load:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    IntentRequest:
+      type: object
+      required:
+        - session_id
+        - samples
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/BiometricSample'
+          minItems: 1
+          maxItems: 1000
+
+    IntentResponse:
+      type: object
+      properties:
+        intent:
+          type: string
+          enum: [exploration, focused, confused, transitioning]
+        confidence:
+          type: number
+        probabilities:
+          type: object
+          additionalProperties:
+            type: number
+
+    HesitationRequest:
+      type: object
+      required:
+        - positions
+      properties:
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CursorPosition'
+          minItems: 2
+        window_ms:
+          type: integer
+          default: 1000
+
+    HesitationResponse:
+      type: object
+      properties:
+        hesitation_index:
+          type: number
+          minimum: 0
+          maximum: 1
+        micro_pauses:
+          type: integer
+        velocity_variance:
+          type: number
+        cognitive_friction:
+          type: number
+
+    BiometricBatch:
+      type: object
+      required:
+        - session_id
+        - samples
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/BiometricSample'
+        timestamp:
+          type: string
+          format: date-time
+
+    BiometricSample:
+      type: object
+      required:
+        - x
+        - y
+        - timestamp
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        timestamp:
+          type: integer
+          description: Unix timestamp in milliseconds
+        velocity:
+          type: number
+        pressure:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    BatchAccepted:
+      type: object
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        samples_accepted:
+          type: integer
+        status:
+          type: string
+          enum: [accepted, partial, rejected]
+
+    BiometricAnalysis:
+      type: object
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        window_ms:
+          type: integer
+        sample_count:
+          type: integer
+        metrics:
+          $ref: '#/components/schemas/BiometricSummary'
+        intent:
+          $ref: '#/components/schemas/IntentResponse'
+
+    PatternRequest:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [quantum, voronoi, neural, fractal, crystalline, organic]
+        seed:
+          type: integer
+        complexity:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.5
+        color_scheme:
+          type: string
+        biometric_input:
+          $ref: '#/components/schemas/BiometricSummary'
+
+    PatternResponse:
+      type: object
+      properties:
+        pattern_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        parameters:
+          type: object
+        preview_url:
+          type: string
+          format: uri
+
+    PatternType:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatternParameter'
+
+    PatternParameter:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        default:
+          type: string
+        min:
+          type: number
+        max:
+          type: number
+
+    CursorPosition:
+      type: object
+      required:
+        - x
+        - y
+        - timestamp
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        timestamp:
+          type: integer
+
+    SessionList:
+      type: object
+      properties:
+        total:
+          type: integer
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+
+    SessionSummary:
+      type: object
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        started_at:
+          type: string
+          format: date-time
+        phase:
+          type: string
+        sample_count:
+          type: integer
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: BAD_REQUEST
+            message: Invalid request parameters
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNAUTHORIZED
+            message: Authentication required
+
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: FORBIDDEN
+            message: Insufficient permissions
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_FOUND
+            message: Resource not found
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: RATE_LIMITED
+            message: Rate limit exceeded
+      headers:
+        Retry-After:
+          description: Seconds until rate limit resets
+          schema:
+            type: integer

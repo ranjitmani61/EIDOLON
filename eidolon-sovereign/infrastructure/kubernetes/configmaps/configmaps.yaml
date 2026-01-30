@@ -1,0 +1,332 @@
+# EIDOLON Sovereign - Kubernetes ConfigMaps
+# ==========================================
+# Configuration maps for application settings
+
+---
+# Frontend ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-frontend-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: frontend
+data:
+  # Nginx configuration overrides
+  nginx.conf: |
+    # Custom nginx settings
+    client_max_body_size 10M;
+    proxy_connect_timeout 60s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+  
+  # Application configuration (injected at build time)
+  config.json: |
+    {
+      "apiBaseUrl": "${API_URL}",
+      "wsBaseUrl": "${WS_URL}",
+      "features": {
+        "enableGPUAcceleration": true,
+        "enableWebSocket": true,
+        "enableBiometrics": true,
+        "enablePatternCrystallization": true
+      },
+      "performance": {
+        "targetFPS": 60,
+        "stillnessThreshold": 1200,
+        "maxPatterns": 10
+      },
+      "debug": false
+    }
+
+---
+# Backend ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-backend-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: backend
+data:
+  # Application settings
+  APP_NAME: "EIDOLON Sovereign"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"
+  
+  # API settings
+  API_VERSION: "v1"
+  API_PREFIX: "/api/v1"
+  CORS_ALLOW_METHODS: "GET,POST,PUT,DELETE,OPTIONS"
+  CORS_ALLOW_HEADERS: "Content-Type,Authorization,X-Request-ID"
+  
+  # Rate limiting
+  RATE_LIMIT_REQUESTS: "100"
+  RATE_LIMIT_WINDOW_SECONDS: "60"
+  
+  # WebSocket settings
+  WS_HEARTBEAT_INTERVAL: "30"
+  WS_CONNECTION_TIMEOUT: "300"
+  WS_MAX_CONNECTIONS: "10000"
+  
+  # Performance settings
+  WORKER_COUNT: "4"
+  MAX_REQUEST_SIZE: "10485760"
+  REQUEST_TIMEOUT: "60"
+  
+  # Feature flags
+  ENABLE_METRICS: "true"
+  ENABLE_TRACING: "true"
+  ENABLE_GPU: "true"
+
+---
+# Database ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-database-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: database
+data:
+  # PostgreSQL settings
+  POSTGRES_DB: "eidolon"
+  POSTGRES_MAX_CONNECTIONS: "200"
+  POSTGRES_SHARED_BUFFERS: "256MB"
+  POSTGRES_EFFECTIVE_CACHE_SIZE: "768MB"
+  POSTGRES_WORK_MEM: "16MB"
+  POSTGRES_MAINTENANCE_WORK_MEM: "64MB"
+  
+  # Connection pool settings
+  POOL_SIZE: "20"
+  POOL_MAX_OVERFLOW: "30"
+  POOL_TIMEOUT: "30"
+  
+  # pg_hba.conf additions
+  pg_hba.conf: |
+    # TYPE  DATABASE        USER            ADDRESS                 METHOD
+    local   all             all                                     trust
+    host    all             all             127.0.0.1/32            md5
+    host    all             all             ::1/128                 md5
+    host    all             all             0.0.0.0/0               md5
+    host    replication     all             0.0.0.0/0               md5
+
+---
+# Redis ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-redis-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: redis
+data:
+  # Redis settings
+  REDIS_MAX_MEMORY: "512mb"
+  REDIS_MAX_MEMORY_POLICY: "allkeys-lru"
+  
+  redis.conf: |
+    # Memory
+    maxmemory 512mb
+    maxmemory-policy allkeys-lru
+    
+    # Persistence (RDB)
+    save 900 1
+    save 300 10
+    save 60 10000
+    
+    # Append Only File
+    appendonly yes
+    appendfsync everysec
+    
+    # Network
+    tcp-keepalive 300
+    timeout 0
+    
+    # Logging
+    loglevel notice
+    
+    # Security
+    protected-mode yes
+
+---
+# Kafka ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-kafka-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: kafka
+data:
+  # Broker settings
+  KAFKA_BROKER_ID: "0"
+  KAFKA_NUM_PARTITIONS: "6"
+  KAFKA_DEFAULT_REPLICATION_FACTOR: "3"
+  KAFKA_MIN_INSYNC_REPLICAS: "2"
+  
+  # Topic configurations
+  KAFKA_LOG_RETENTION_HOURS: "168"
+  KAFKA_LOG_RETENTION_BYTES: "1073741824"
+  KAFKA_LOG_SEGMENT_BYTES: "1073741824"
+  
+  # Producer settings
+  KAFKA_ACKS: "all"
+  KAFKA_RETRIES: "3"
+  KAFKA_BATCH_SIZE: "16384"
+  KAFKA_LINGER_MS: "5"
+  
+  # Consumer settings
+  KAFKA_AUTO_OFFSET_RESET: "earliest"
+  KAFKA_ENABLE_AUTO_COMMIT: "true"
+  KAFKA_AUTO_COMMIT_INTERVAL_MS: "5000"
+
+---
+# Elasticsearch ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-elasticsearch-config
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: elasticsearch
+data:
+  # Cluster settings
+  ES_CLUSTER_NAME: "eidolon-cluster"
+  ES_NODE_NAME: "eidolon-es-node"
+  ES_DISCOVERY_TYPE: "single-node"
+  
+  # JVM settings
+  ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+  
+  # Index settings
+  ES_NUMBER_OF_SHARDS: "3"
+  ES_NUMBER_OF_REPLICAS: "1"
+  
+  elasticsearch.yml: |
+    cluster.name: "eidolon-cluster"
+    network.host: 0.0.0.0
+    discovery.type: single-node
+    
+    # Security
+    xpack.security.enabled: true
+    xpack.security.transport.ssl.enabled: true
+    
+    # Monitoring
+    xpack.monitoring.collection.enabled: true
+    
+    # Performance
+    indices.memory.index_buffer_size: 20%
+    thread_pool.write.queue_size: 1000
+
+---
+# Prometheus ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-prometheus-config
+  namespace: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+              - alertmanager:9093
+    
+    rule_files:
+      - /etc/prometheus/rules/*.yml
+    
+    scrape_configs:
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+      
+      - job_name: 'eidolon-backend'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            regex: eidolon-backend
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:8000
+      
+      - job_name: 'eidolon-frontend'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            regex: eidolon-frontend
+            action: keep
+      
+      - job_name: 'node-exporter'
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+
+---
+# Grafana ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eidolon-grafana-config
+  namespace: eidolon-monitoring
+  labels:
+    app.kubernetes.io/name: eidolon
+    app.kubernetes.io/component: grafana
+data:
+  grafana.ini: |
+    [server]
+    protocol = http
+    http_port = 3000
+    domain = localhost
+    root_url = %(protocol)s://%(domain)s:%(http_port)s/grafana/
+    
+    [database]
+    type = sqlite3
+    path = grafana.db
+    
+    [security]
+    admin_user = admin
+    disable_gravatar = true
+    
+    [users]
+    allow_sign_up = false
+    
+    [auth.anonymous]
+    enabled = false
+    
+    [dashboards]
+    default_home_dashboard_path = /var/lib/grafana/dashboards/home.json
+    
+    [alerting]
+    enabled = true
+    
+    [metrics]
+    enabled = true
+  
+  datasources.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: false
