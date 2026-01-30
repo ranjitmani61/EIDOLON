@@ -40,7 +40,7 @@ EIDOLON is a next-generation cognitive interface that responds to user intent be
 ### 1. Clone Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/ranjitmani61/EIDOLON.git
 cd EIDOLON
 ```
 
